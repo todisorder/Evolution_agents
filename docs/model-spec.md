@@ -179,6 +179,16 @@ x^{n+1} = x^n + \Delta t\, s^{n+1}\, e(\theta^{n+1}).
 
 The angle needs no wrapping, because only cos θ and sin θ are used. The viewer will run k steps per frame, so Δt and the playback speed become independent.
 
+### Implemented: brain-controlled speed
+
+The brain has a third output, the speed drive a, which is not squashed and can take any real value. Each agent also carries a heritable natural speed v, mutated like the other traits. The target speed is
+
+```math
+s^{*} = \min\big(v\, e^{a},\ s_{\text{cap}}\big)\; g(E)\, \rho(r), \qquad s_{\text{cap}} = 200 .
+```
+
+So a = 0 cruises at the natural speed, a > 0 speeds up and a < 0 slows down. There is no built-in maximum: the speed cost c₁ s² in the energy budget is the real limit, and the cap is only a numerical safeguard. Steering is unchanged: turning still comes from f_L and f_R.
+
 ## Energy
 
 Stamina falls by a fixed 0.05 per step whatever the agent does, and only eating raises it. Between contacts,
@@ -318,8 +328,9 @@ Defaults that go beyond the sections above:
 | Starvation death | rate 2.2 once E < 0.01 | matches the old 0.2 per step |
 | Birth rate | 0.025·(1 − e^{−3E}) | matches the old per-step chance; parent loses 1% stamina |
 | Offspring placement | within ±25 px of the parent |  |
-| Mutation | chance 1/3 per value; traits ×(1 + 0.2N); weights and biases + 0.06N | traits = radius, α, ω\_max |
-| Brain | 9 → 20 → 2, initial weights and biases 0.3N |  |
+| Mutation | chance 1/3 per value; traits ×(1 + 0.2N); weights and biases + 0.06N | traits = radius, α, ω\_max, natural speed |
+| Brain | 9 → 20 → 3, initial weights and biases 0.3N | outputs f\_L, f\_R (sigmoid) and speed drive a (unsquashed) |
+| Natural speed | 20 for random agents | heritable; speed safety cap 200 |
 | Population cap | 600 agents | births pause above this |
 
 **Finding: predators cannot bootstrap from random brains.** Headless runs (4 seeds, 8000 steps) show prey persisting and evolving once food is dense, while predators always die out. With random steering they rarely meet a prey before starving, even with a tenfold lower basal cost or contact on touch. The working procedure, as in the old program, is to let prey evolve and multiply first, then add predators.
