@@ -1,6 +1,6 @@
 // All model parameters in one place.
 // Units: lengths in pixels, time in simulation time units, rates per unit time.
-// Section names refer to the doc "Evolution creatures — model specification".
+// docs/model.org gives the formula where each parameter enters; search it for the parameter name.
 
 export const defaultParams = {
   seed: 1,

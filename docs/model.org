@@ -1,0 +1,279 @@
+#+TITLE: Evolution creatures: the model as implemented
+#+STARTUP: latexpreview
+#+LATEX_HEADER: \newcommand{\RR}{\mathbb{R}}
+
+This file describes exactly what the code in =sim/= computes, formula by formula.
+Every parameter is given with its name in =sim/params.js= (written =like this=), so a
+search for a parameter name finds every place where it enters the model.
+Keep this file in step with the code: a change in =sim/= should come with a change here.
+
+* Conventions
+
+- Lengths are in pixels, time in simulation time units, rates per unit time.
+- Agent \(i\) has kind \(k_i \in \{1, 2\}\): 1 = predator, 2 = prey.
+- \(e(\theta) = (\cos\theta, \sin\theta)\). Coordinates are screen coordinates (\(y\) points
+  down), so increasing \(\theta\) turns clockwise on screen.
+- \(U\) is a fresh Uniform(0,1) draw and \(N\) a fresh Normal(0,1) draw each time they appear.
+- A random event with rate \(\lambda\) happens during one step with probability
+  \begin{equation*}
+  p(\lambda) = 1 - e^{-\lambda \Delta t}.
+  \end{equation*}
+- All random numbers come from one generator (mulberry32) seeded with =seed=, so a run is
+  fully determined by its seed, its parameters and any spawning done by hand.
+
+* Parameters
+
+| Code name             | Symbol                       | Default                  | Enters in              |
+|-----------------------+------------------------------+--------------------------+------------------------|
+| =width=, =height=     | \(W, H\)                     | 1000, 600                | World                  |
+| =dt=                  | \(\Delta t\)                 | 0.1                      | everywhere             |
+| =initialPredators=    |                              | 0                        | World                  |
+| =initialPrey=         |                              | 30                       | World                  |
+| =initialFood=         |                              | 1500                     | World                  |
+| =bodyRadius=          | \(r_0\)                      | 5                        | Random agents, Sensing |
+| =antennaLength=       | \(\ell\)                     | 15                       | Geometry               |
+| =antennaHalfAngle=    | \(\alpha_0\)                 | \(2\pi/13\)              | Random agents          |
+| =foodSignal=          | \(A_F\)                      | 100                      | Sensing (cancels out)  |
+| =bodySignal=          | \(A_B\)                      | 400                      | Sensing (cancels out)  |
+| =signalDecay=         | \(\lambda\)                  | 0.1                      | Sensing                |
+| =senseCutoff=         | \(R_c\)                      | 60                       | Sensing                |
+| =hiddenNodes=         | \(n_h\)                      | 20                       | Brain                  |
+| =initialWeightScale=  | \(\sigma_0\)                 | 0.3                      | Random agents          |
+| =naturalSpeed=        | \(v_0\)                      | 20                       | Random agents          |
+| =speedCap=            | \(s_{\max}\)                 | 200                      | Motion                 |
+| =speedTau=            | \(\tau_s\)                   | 0.5                      | Motion                 |
+| =initialOmegaMax=     | \(\omega_0\)                 | 3                        | Random agents          |
+| =repulsion=           |                              | false                    | Motion                 |
+| =initialStamina=      | \(E_0^{(k)}\)                | 0.5 (pred.), 1 (prey)    | Random agents, Birth   |
+| =basalCost=           | \(c_0^{(k)}\)                | 0.3, 0.3                 | Energy                 |
+| =speedCost=           | \(c_1\)                      | 0.0015                   | Energy                 |
+| =turnCost=            | \(c_2\)                      | 0.002                    | Energy                 |
+| =contactFactor=       | \(\kappa\)                   | 0.5                      | Contacts               |
+| =predationRate=       | \(\beta\)                    | 30                       | Contacts               |
+| =predationEfficiency= | \(\eta\)                     | 0.8                      | Contacts               |
+| =sameKindHarm=        | \(\gamma^{(k)}\)             | 12 (pred.), 2.2 (prey)   | Contacts               |
+| =foodValue=           | \(F\)                        | 2                        | Contacts               |
+| =starvationLevel=     | \(E_s\)                      | 0.01                     | Death                  |
+| =starvationDeathRate= | \(\mu\)                      | 2.2                      | Death                  |
+| =birthRate=           | \(b_{\max}\)                 | 0.025                    | Birth                  |
+| =birthCost=           | \(\kappa_b\)                 | 0.01                     | Birth                  |
+| =birthSpread=         | \(S\)                        | 50                       | Birth                  |
+| =maxAgents=           | \(N_{\max}\)                 | 600                      | Birth                  |
+| =mutationChance=      | \(p_m\)                      | 1/3                      | Mutation               |
+| =traitMutationSize=   | \(\sigma_t\)                 | 0.2                      | Mutation               |
+| =weightMutationSize=  | \(\sigma_w\)                 | 0.06                     | Mutation               |
+| =foodRate=            | \(\lambda_F\)                | 6.5                      | Food                   |
+| =foodRadius=          |                              | 3                        | drawing only           |
+| =foodLifetime=        | \(T_F\)                      | 0 (never expires)        | Food                   |
+| =maxFood=             | \(M_F\)                      | 3000                     | Food                   |
+
+Constants written directly in the code (not parameters): the 10 in \(g(E)\) and the 0.1 in
+\(\rho(r)\) (Motion), and the 3 in the birth rate (Birth).
+
+* One time step
+
+Each step does the following, in this order. Within a stage, every agent uses the state
+left by the previous stage, so all agents sense the same snapshot.
+
+1. *Sense*: compute every agent's input vector \(u\) (Sensing).
+2. *Think*: run every brain on its \(u\) (Brain).
+3. *Move*: update heading, speed and position of every agent (Motion); then, if
+   =repulsion= is on, separate overlapping bodies.
+4. *Contacts*: agent pairs, then prey eating food (Contacts).
+5. *Energy*: running costs (Energy).
+6. *Death and birth*: starvation deaths, then births; then remove all dead agents and add
+   the newborns.
+7. *Food*: spawn, then remove expired droplets (Food).
+8. \(t \leftarrow t + \Delta t\).
+
+* World and initial state
+
+The world is the torus \(\Omega = [0, W) \times [0, H) \subset \RR^2\). At Reset it holds
+=initialPredators= predators and =initialPrey= prey, each made as in Random agents at a
+uniform position with a uniform heading \(\theta \in [0, 2\pi)\), speed 0 and stamina
+\(E_0^{(k)}\), plus =initialFood= droplets at uniform positions.
+
+** Random agents
+
+An agent made from nothing (Reset, the spawn buttons and keys) takes the starting genome of
+its kind if one is set and fits the current brain (9 inputs, 3 outputs). Otherwise its
+genome is
+\begin{equation*}
+r = r_0, \quad \alpha = \alpha_0, \quad \omega_{\max} = \omega_0, \quad v = v_0, \quad
+\text{every weight and bias} = \sigma_0 N .
+\end{equation*}
+
+* Geometry
+
+Positions are wrapped into \([0, W) \times [0, H)\) after every move. The difference of two
+coordinates is taken the short way round:
+\begin{equation*}
+\delta(a, b; L) = b - a - L \,\mathrm{round}\!\left(\frac{b - a}{L}\right),
+\end{equation*}
+and the distance between points \(x, y\) is
+\begin{equation*}
+d(x, y) = \sqrt{\delta(x_1, y_1; W)^2 + \delta(x_2, y_2; H)^2}.
+\end{equation*}
+All distances in the model (sensing, contacts, eating, selecting with the mouse) are this
+\(d\).
+
+The antenna tips of an agent at \(x\) with heading \(\theta\) and half-angle \(\alpha\) are
+\begin{equation*}
+a_L = x + \ell\, e(\theta - \alpha), \qquad a_R = x + \ell\, e(\theta + \alpha),
+\end{equation*}
+with \(a_L\) on the agent's left as seen on screen.
+
+* Sensing
+
+Each tip \(a_S\), \(S \in \{L, R\}\), feels every food droplet and every other agent through
+the kernel
+\begin{equation*}
+K(d) = e^{-\lambda d} \, \mathbf{1}_{\{d \le R_c\}}.
+\end{equation*}
+The six sensed quantities are
+\begin{equation*}
+\Phi_S = \sum_{\text{droplets } y} K\big(d(a_S, y)\big), \qquad
+B^{(k)}_S = \sum_{j \ne i,\ k_j = k} K\big(d(a_S, x_j)\big), \quad k = 1, 2,
+\end{equation*}
+and the input vector is
+\begin{equation*}
+u = \Big(\Phi_L,\ \Phi_R,\ B^{(1)}_L,\ B^{(2)}_L,\ B^{(1)}_R,\ B^{(2)}_R,\ \frac{r}{r_0},\ E,\ \alpha\Big) \in \RR^9 .
+\end{equation*}
+
+The code computes each sum with amplitude \(A_F\) (food) or \(A_B\) (agents) and then divides
+by the same amplitude, so =foodSignal= and =bodySignal= have no effect. Note also that
+=bodyRadius= enters twice: as the radius of random agents and as the scale \(r_0\) of the
+radius input.
+
+* Brain
+
+The brain has \(9\) inputs, \(n_h\) hidden nodes and 3 outputs, with weights
+\(W_1 \in \RR^{9 \times n_h}\), \(W_2 \in \RR^{n_h \times 3}\) and biases
+\(b_1 \in \RR^{n_h}\), \(b_2 \in \RR^3\), all heritable:
+\begin{equation*}
+h = \tanh\big(b_1 + W_1^{\top} u\big), \qquad z = b_2 + W_2^{\top} h \in \RR^3,
+\end{equation*}
+\begin{equation*}
+f_L = \sigma(z_1), \qquad f_R = \sigma(z_2), \qquad a = z_3, \qquad
+\sigma(z) = \frac{1}{1 + e^{-z}}.
+\end{equation*}
+\(f_L, f_R \in (0, 1)\) steer; the speed drive \(a \in \RR\) is not squashed.
+
+* Motion
+
+The turning rate and the target speed are
+\begin{equation*}
+\omega = \omega_{\max}\, \frac{f_R - f_L}{f_R + f_L}, \qquad
+s^{*} = \min\big(v\, e^{a},\ s_{\max}\big)\; g(E)\; \rho(r),
+\end{equation*}
+\begin{equation*}
+g(E) = 1 - e^{-10 E}, \qquad \rho(r) = e^{-0.1\, r},
+\end{equation*}
+where \(\omega_{\max}\), \(v\) and \(r\) are the agent's genome values. So \(|\omega| < \omega_{\max}\),
+the agent turns toward its stronger antenna, \(a = 0\) means cruising at the natural speed
+\(v\), tired agents (small \(E\)) slow down and big agents are slower. These are the
+continuous equations
+\begin{equation*}
+\dot\theta = \omega, \qquad \dot s = \frac{s^{*} - s}{\tau_s}, \qquad \dot x = s\, e(\theta),
+\end{equation*}
+advanced over one step, with \(\omega\) and \(s^{*}\) held fixed, by
+\begin{equation*}
+\theta^{n+1} = \theta^n + \Delta t\, \omega, \qquad
+s^{n+1} = s^{*} + \big(s^n - s^{*}\big)\, e^{-\Delta t / \tau_s}, \qquad
+x^{n+1} = x^n + \Delta t\, s^{n+1} e(\theta^{n+1}) \pmod{\Omega}.
+\end{equation*}
+The speed update is exact for fixed \(s^{*}\), so it is stable for every \(\tau_s\).
+
+** Repulsion (only when =repulsion= is on)
+
+After all agents have moved, each pair \(i < j\) in turn with overlap
+\(o = r_i + r_j - d(x_i, x_j) > 0\) is pushed apart along the unit vector \(n\) from \(x_i\)
+to \(x_j\):
+\begin{equation*}
+x_i \leftarrow x_i - \tfrac{1}{2}\, o\, n, \qquad x_j \leftarrow x_j + \tfrac{1}{2}\, o\, n .
+\end{equation*}
+Pairs are handled one after another, so a push can create a new overlap that is only
+resolved in a later step. Contacts still use \(\kappa\), so with repulsion on, \(\kappa \ge 1\)
+is needed for contacts to happen at all.
+
+* Contacts
+
+Two agents are in contact when
+\begin{equation*}
+d(x_i, x_j) < \kappa\, (r_i + r_j).
+\end{equation*}
+Each pair \(i < j\) is handled once per step, in list order, skipping agents already dead
+in this step:
+
+- *Same kind* \(k\): both lose stamina,
+  \begin{equation*}
+  E_i \leftarrow E_i\, e^{-\gamma^{(k)} \Delta t}, \qquad E_j \leftarrow E_j\, e^{-\gamma^{(k)} \Delta t}.
+  \end{equation*}
+- *Predator and prey*: energy flows from prey to predator,
+  \begin{equation*}
+  \Delta = \min\big(\beta\, \Delta t,\ E_{\text{prey}}\big), \qquad
+  E_{\text{prey}} \leftarrow E_{\text{prey}} - \Delta, \qquad
+  E_{\text{pred}} \leftarrow E_{\text{pred}} + \eta\, \Delta ,
+  \end{equation*}
+  and a prey brought to \(E_{\text{prey}} = 0\) dies at once.
+
+Then each living prey, in list order, eats every droplet \(y\) with \(d(x, y) < r\):
+\begin{equation*}
+E \leftarrow E + F,
+\end{equation*}
+and the droplet is removed. A droplet under two prey goes to the first in the list.
+
+* Energy
+
+After contacts, every agent pays its running costs, using the speed and turning rate of
+this step:
+\begin{equation*}
+E \leftarrow \max\Big(0,\ E - \Delta t\,\big(c_0^{(k)} + c_1 s^2 + c_2\, \omega^2\big)\Big),
+\end{equation*}
+that is, \(\dot E = -\big(c_0^{(k)} + c_1 s^2 + c_2 \omega^2\big)\) between contacts.
+
+* Death and birth
+
+** Death
+
+An agent with \(E < E_s\) dies with probability \(p(\mu)\). Prey can also die in contacts.
+No other cause of death exists: agents do not age.
+
+** Birth
+
+Each living agent, in list order, gives birth with probability \(p(b(E))\), where
+\begin{equation*}
+b(E) = b_{\max}\big(1 - e^{-3E}\big).
+\end{equation*}
+Births stop for the rest of the step once the number of agents (counting this step's dead,
+which are only removed afterwards) plus newborns reaches \(N_{\max}\). On a birth:
+\begin{equation*}
+E_{\text{parent}} \leftarrow (1 - \kappa_b)\, E_{\text{parent}}, \qquad
+x_{\text{child}} = x_{\text{parent}} + S\,\big(U_1 - \tfrac{1}{2},\ U_2 - \tfrac{1}{2}\big) \pmod{\Omega}.
+\end{equation*}
+The child has the parent's kind, a mutated copy of its genome (Mutation), a uniform heading,
+speed 0 and stamina \(E_0^{(k)}\), the same as an agent made from nothing. Its generation is
+the parent's plus one. The child's stamina is not taken from the parent.
+
+* Mutation
+
+Each value is mutated independently with probability \(p_m\).
+
+- The four body traits change multiplicatively and are then clipped:
+  \begin{equation*}
+  q \leftarrow \mathrm{clip}\big(q\,(1 + \sigma_t N)\big),
+  \end{equation*}
+  with ranges \(r \in [1, 30]\), \(\alpha \in [0.05, \pi/2]\), \(\omega_{\max} \in [0, 30]\),
+  \(v \in [0.5, 200]\).
+- Every weight and bias in \(W_1, b_1, W_2, b_2\) changes additively:
+  \begin{equation*}
+  q \leftarrow q + \sigma_w N .
+  \end{equation*}
+
+The antenna length \(\ell\) and the number of hidden nodes are not heritable.
+
+* Food
+
+In each step one droplet appears with probability \(p(\lambda_F)\), at a uniform position,
+provided there are fewer than \(M_F\) droplets. If \(T_F > 0\), droplets older than \(T_F\)
+are removed; with \(T_F = 0\) they stay until eaten.
