@@ -34,4 +34,4 @@ genomes/          saved genomes, one JSON file each (see genomes/README.md)
 tools/run.js      headless test runs: node tools/run.js [steps] [seeds] [overrides JSON]
 ```
 
-The model is described in the doc "Evolution creatures — model specification".
+The model is described in [docs/model-spec.md](docs/model-spec.md).
