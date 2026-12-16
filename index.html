@@ -87,15 +87,16 @@ textarea { width: 100%; font: 12px/1.4 ui-monospace, monospace; background: tran
     <h2>Inspector</h2>
     <div id="inspector"></div>
     <div class="controls">
-      <button id="use-genome" disabled>Use as starting genome</button>
+      <button id="use-genome" disabled>Make this the starting genome</button>
       <button id="copy-genome" disabled>Copy genome</button>
     </div>
 
     <h2>Starting genomes</h2>
+    <p class="hint">Agents made from nothing (initial population, +5 buttons, F/G keys) are copies of the starting genome of their kind. With none, they get a random brain, built from the Random agents parameters.</p>
     <div id="start-genomes"></div>
-    <textarea id="genome-json" rows="3" placeholder="Paste a copied genome here, then press Use pasted genome"></textarea>
+    <textarea id="genome-json" rows="3" placeholder="Paste a copied genome here, then press Make pasted genome the starting genome"></textarea>
     <div class="controls">
-      <button id="paste-genome">Use pasted genome</button>
+      <button id="paste-genome">Make pasted genome the starting genome</button>
     </div>
 
     <details id="params-box">

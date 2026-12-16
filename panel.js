@@ -14,6 +14,8 @@ export const panelLayout = [
     { key: 'initialFood', label: 'food droplets', step: 100, when: 'reset' },
     { key: 'width', label: 'world width', step: 50, when: 'reset' },
     { key: 'height', label: 'world height', step: 50, when: 'reset' },
+    { key: 'initialStamina.1', label: 'starting stamina, predator', step: 0.1, when: 'new' },
+    { key: 'initialStamina.2', label: 'starting stamina, prey', step: 0.1, when: 'new' },
   ]},
   { group: 'Food', items: [
     { key: 'foodRate', label: 'spawn rate', step: 0.5, when: 'live' },
@@ -57,9 +59,7 @@ export const panelLayout = [
     { key: 'senseCutoff', label: 'cutoff distance', step: 5, when: 'live' },
     { key: 'signalDecay', label: 'signal decay', step: 0.01, when: 'live' },
   ]},
-  { group: 'Agents made from nothing', note: 'Initial population, spawn buttons and keys. Children inherit from their parent instead. A starting genome, if set, replaces the last five.', items: [
-    { key: 'initialStamina.1', label: 'stamina, predator', step: 0.1, when: 'new' },
-    { key: 'initialStamina.2', label: 'stamina, prey', step: 0.1, when: 'new' },
+  { group: 'Random agents', note: 'How an agent with a random brain is built. Used for agents made from nothing (initial population, +5 buttons, F/G keys) only when that kind has no starting genome.', items: [
     { key: 'bodyRadius', label: 'body radius', step: 0.5, when: 'new' },
     { key: 'antennaHalfAngle', label: 'antenna angle α', step: 0.05, when: 'new' },
     { key: 'initialOmegaMax', label: 'max turning rate ω', step: 0.5, when: 'new' },
