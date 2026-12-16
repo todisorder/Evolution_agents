@@ -3,7 +3,7 @@
 import { makeRng } from './rng.js';
 import { wrap } from './geometry.js';
 import { sense, inputNames } from './sensing.js';
-import { createBrain, think } from './brain.js';
+import { createBrain, think, outputNames } from './brain.js';
 import { applyContacts, separateBodies } from './contacts.js';
 import { applyDeaths, applyBirths } from './evolution.js';
 import { genomeFromPlain } from './genome.js';
@@ -55,6 +55,7 @@ export function createAgent(world, kind, x, y) {
     hidden: new Float64Array(p.hiddenNodes),
     fL: 0.5,
     fR: 0.5,
+    fS: 0.5,
 
     // Genome (inherited, with mutation)
     genome: newGenome(world, kind),
@@ -66,14 +67,15 @@ export function createAgent(world, kind, x, y) {
 function newGenome(world, kind) {
   const p = world.params;
   const start = p.startGenome && p.startGenome[kind];
-  if (start && start.brain && start.brain.nIn === inputNames.length) {   // ignore a genome from an older brain
+  if (start && start.brain && start.brain.nIn === inputNames.length
+      && start.brain.nOut === outputNames.length) {   // ignore a genome from an older brain
     return genomeFromPlain(start);
   }
   return {
     radius: p.bodyRadius,
     alpha: p.antennaHalfAngle,
     omegaMax: p.initialOmegaMax,
-    brain: createBrain(world.rng, inputNames.length, p.hiddenNodes, 2, p.initialWeightScale),
+    brain: createBrain(world.rng, inputNames.length, p.hiddenNodes, outputNames.length, p.initialWeightScale),
   };
 }
 
@@ -120,12 +122,13 @@ export function step(world) {
     agent.inputs = sense(agent, world);
   }
 
-  // 2. Think: brain outputs fL, fR in (0, 1) for each agent.
+  // 2. Think: brain outputs fL, fR, fS in (0, 1) for each agent.
   for (const agent of world.agents) {
     const result = think(agent.genome.brain, agent.inputs);
     agent.hidden = result.hidden;
     agent.fL = result.outputs[0];
     agent.fR = result.outputs[1];
+    agent.fS = result.outputs[2];
   }
 
   // 3. Move (section "Motion", proposed model)
@@ -134,7 +137,7 @@ export function step(world) {
     agent.turnRate = agent.genome.omegaMax * (agent.fR - agent.fL) / (agent.fR + agent.fL);
     const g = 1 - Math.exp(-10 * agent.stamina);           // tired agents slow down
     const rho = Math.exp(-0.1 * agent.genome.radius);      // big agents are slower
-    const targetSpeed = p.topSpeed * g * rho;
+    const targetSpeed = p.topSpeed * agent.fS * g * rho;   // the brain chooses how fast
 
     agent.theta = agent.theta + dt * agent.turnRate;
     agent.speed = targetSpeed + (agent.speed - targetSpeed) * decay;

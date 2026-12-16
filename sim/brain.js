@@ -8,6 +8,11 @@
 //   w1[i * nHidden + j] = weight from input i to hidden node j
 //   w2[j * nOut + k]    = weight from hidden node j to output k
 
+// The brain's outputs, in order:
+//   fL, fR - left and right antenna weights: the agent turns toward the stronger side
+//   fS     - speed choice: the fraction of its top speed the agent wants to go at
+export const outputNames = ['fL (left)', 'fR (right)', 'fS (speed)'];
+
 export function createBrain(rng, nIn, nHidden, nOut, scale) {
   const brain = {
     nIn: nIn,

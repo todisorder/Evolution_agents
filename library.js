@@ -35,11 +35,11 @@ export function libraryFileName(entry) {
 }
 
 // Is this genome usable with the current brain? Returns null if yes, or the reason if not.
-export function incompatibility(plainGenome, nInputs) {
+export function incompatibility(plainGenome, nInputs, nOutputs) {
   const b = plainGenome && plainGenome.brain;
   if (!b || !b.w1) return 'it does not contain a genome';
-  if (b.nIn !== nInputs || b.nOut !== 2) {
-    return `its brain has ${b.nIn} inputs and ${b.nOut} outputs, but the current model uses ${nInputs} and 2`;
+  if (b.nIn !== nInputs || b.nOut !== nOutputs) {
+    return `its brain has ${b.nIn} inputs and ${b.nOut} outputs, but the current model uses ${nInputs} and ${nOutputs}`;
   }
   if (b.w1.length !== b.nIn * b.nHidden || b.w2.length !== b.nHidden * b.nOut) {
     return 'its brain weights do not match its stated shape';

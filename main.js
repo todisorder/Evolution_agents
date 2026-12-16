@@ -3,6 +3,7 @@
 import { defaultParams } from './sim/params.js';
 import { createWorld, step, addAgent, addFood } from './sim/world.js';
 import { inputNames } from './sim/sensing.js';
+import { outputNames } from './sim/brain.js';
 import { torusDistance } from './sim/geometry.js';
 import { genomeToPlain } from './sim/genome.js';
 import { draw, drawHistory } from './render.js';
@@ -169,8 +170,9 @@ function showInspector(agent) {
     html += row(inputNames[i], agent.inputs[i], 2);
   }
   html += '<h3>Outputs</h3>';
-  html += row('fL (left)', agent.fL, 1);
-  html += row('fR (right)', agent.fR, 1);
+  html += row(outputNames[0], agent.fL, 1);
+  html += row(outputNames[1], agent.fR, 1);
+  html += row(outputNames[2], agent.fS, 1);
   html += '<h3>State</h3>';
   html += row('stamina', agent.stamina, 3);
   html += row('speed', agent.speed, world.params.topSpeed);
@@ -236,7 +238,7 @@ copyGenomeButton.addEventListener('click', async () => {
 // Returns null on success, or the reason it could not be used.
 function setStartGenome(plain, source) {
   if (!plain || (plain.kind !== 1 && plain.kind !== 2)) return 'it does not say whether it is a predator or prey';
-  const problem = incompatibility(plain, inputNames.length);
+  const problem = incompatibility(plain, inputNames.length, outputNames.length);
   if (problem) return problem;
   settings.startGenome[plain.kind] = { ...plain, source: source };
   saveSettings();
@@ -269,7 +271,7 @@ let libraryEntries = [];
 function entryLabel(item) {
   const e = item.entry;
   const kind = kindNames[e.genome.kind] || '?';
-  const fits = incompatibility(e.genome, inputNames.length) ? ' (does not fit current brain)' : '';
+  const fits = incompatibility(e.genome, inputNames.length, outputNames.length) ? ' (does not fit current brain)' : '';
   return `${e.name || item.file} · ${kind} · gen ${e.generation}${fits}`;
 }
 
