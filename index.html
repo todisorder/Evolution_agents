@@ -33,6 +33,9 @@ button:disabled { opacity: 0.4; cursor: default; }
 button#play { background: var(--red); border-color: var(--red); color: white; min-width: 80px; }
 button.small { min-width: 40px; padding: 0 8px; }
 label { display: flex; gap: 6px; align-items: center; }
+select, input[type=text] { min-height: 36px; padding: 0 6px; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: inherit; font-size: 15px; }
+select { flex: 1; } input[type=text] { flex: 1 1 140px; }
+option { background: var(--bg); }
 input[type=number] { width: 80px; min-height: 36px; padding: 0 6px; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: inherit; font-size: 15px; }
 #speed { width: 90px; }
 #seed { width: 90px; }
@@ -104,7 +107,25 @@ textarea { width: 100%; font: 12px/1.4 ui-monospace, monospace; background: tran
     <h2>Starting genomes</h2>
     <p class="hint">Agents made from nothing (initial population, +5 buttons, F/G keys) are copies of the starting genome of their kind. With none, they get a random brain, built from the Random agents parameters.</p>
     <div id="start-genomes"></div>
-    <textarea id="genome-json" rows="3" placeholder="Paste a copied genome here, then press Make pasted genome the starting genome"></textarea>
+
+    <h2>Genome library</h2>
+    <div class="controls">
+      <select id="library-list"></select>
+      <button id="library-refresh" class="small" title="Look again for files in the genomes folder">↻</button>
+    </div>
+    <div id="library-info" class="hint"></div>
+    <div class="controls">
+      <button id="library-load" disabled>Make this the starting genome</button>
+    </div>
+    <div class="controls">
+      <input id="save-name" type="text" placeholder="name, e.g. forager">
+      <input id="save-note" type="text" placeholder="note (optional)">
+      <button id="save-genome" disabled>Save selected agent to library</button>
+    </div>
+    <div id="library-message" class="hint"></div>
+
+    <h2>Paste a genome</h2>
+    <textarea id="genome-json" rows="3" placeholder="Paste a copied genome or library file here, then press the button below"></textarea>
     <div class="controls">
       <button id="paste-genome">Make pasted genome the starting genome</button>
     </div>

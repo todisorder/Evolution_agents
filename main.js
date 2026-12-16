@@ -7,6 +7,7 @@ import { torusDistance } from './sim/geometry.js';
 import { genomeToPlain } from './sim/genome.js';
 import { draw, drawHistory } from './render.js';
 import { buildPanel, refreshPanel, setValue, panelLayout } from './panel.js';
+import { makeLibraryEntry, libraryFileName, incompatibility, loadLibrary, downloadText } from './library.js';
 
 const canvas = document.getElementById('canvas');
 const ctx = canvas.getContext('2d');
@@ -24,6 +25,7 @@ const useGenomeButton = document.getElementById('use-genome');
 const copyGenomeButton = document.getElementById('copy-genome');
 const startGenomesBox = document.getElementById('start-genomes');
 const genomeBox = document.getElementById('genome-json');
+const saveGenomeButton = document.getElementById('save-genome');
 
 const kindNames = { 1: 'predator', 2: 'prey' };
 
@@ -140,6 +142,7 @@ function redraw() {
   showInspector(selected);
   useGenomeButton.disabled = !selected;
   copyGenomeButton.disabled = !selected;
+  saveGenomeButton.disabled = !selected;
 }
 
 // ---------------------------------------------------------------
@@ -229,18 +232,104 @@ copyGenomeButton.addEventListener('click', async () => {
   }
 });
 
+// Make a plain genome the starting genome of its kind, after checking it fits the current brain.
+// Returns null on success, or the reason it could not be used.
+function setStartGenome(plain, source) {
+  if (!plain || (plain.kind !== 1 && plain.kind !== 2)) return 'it does not say whether it is a predator or prey';
+  const problem = incompatibility(plain, inputNames.length);
+  if (problem) return problem;
+  settings.startGenome[plain.kind] = { ...plain, source: source };
+  saveSettings();
+  return null;
+}
+
 document.getElementById('paste-genome').addEventListener('click', () => {
   try {
-    const plain = JSON.parse(genomeBox.value);
-    if ((plain.kind !== 1 && plain.kind !== 2) || !plain.brain || !plain.brain.w1) {
-      throw new Error('this does not look like a copied genome');
-    }
-    if (!plain.source) plain.source = 'a pasted genome';
-    settings.startGenome[plain.kind] = plain;
-    saveSettings();
+    const pasted = JSON.parse(genomeBox.value);
+    // Either a copied genome, or a whole library file
+    const problem = pasted.genome
+      ? setStartGenome(pasted.genome, 'library: ' + (pasted.name || 'pasted file'))
+      : setStartGenome(pasted, pasted.source || 'a pasted genome');
+    if (problem) genomeBox.value = 'Could not use that: ' + problem;
   } catch (error) {
     genomeBox.value = 'Could not use that: ' + error.message;
   }
+});
+
+// ---------------------------------------------------------------
+// Genome library (files in the genomes/ folder)
+// ---------------------------------------------------------------
+
+const libraryList = document.getElementById('library-list');
+const libraryInfo = document.getElementById('library-info');
+const libraryLoad = document.getElementById('library-load');
+const libraryMessage = document.getElementById('library-message');
+let libraryEntries = [];
+
+function entryLabel(item) {
+  const e = item.entry;
+  const kind = kindNames[e.genome.kind] || '?';
+  const fits = incompatibility(e.genome, inputNames.length) ? ' (does not fit current brain)' : '';
+  return `${e.name || item.file} · ${kind} · gen ${e.generation}${fits}`;
+}
+
+async function refreshLibrary() {
+  libraryEntries = await loadLibrary();
+  if (libraryEntries.length === 0) {
+    libraryList.innerHTML = '<option>(no saved genomes yet)</option>';
+  } else {
+    libraryList.innerHTML = '';
+    libraryEntries.forEach((item, i) => {
+      const option = document.createElement('option');
+      option.value = i;
+      option.textContent = entryLabel(item);
+      libraryList.appendChild(option);
+    });
+  }
+  showLibraryInfo();
+}
+
+function showLibraryInfo() {
+  const item = libraryEntries[Number(libraryList.value)];
+  libraryLoad.disabled = !item;
+  if (!item) {
+    libraryInfo.textContent = '';
+    return;
+  }
+  const e = item.entry;
+  const date = e.savedAt ? e.savedAt.slice(0, 10) : 'unknown date';
+  libraryInfo.textContent = `${item.file}, saved ${date}` + (e.note ? ` — ${e.note}` : '');
+}
+
+libraryList.addEventListener('change', showLibraryInfo);
+document.getElementById('library-refresh').addEventListener('click', refreshLibrary);
+
+libraryLoad.addEventListener('click', () => {
+  const item = libraryEntries[Number(libraryList.value)];
+  if (!item) return;
+  const problem = setStartGenome(item.entry.genome, 'library: ' + (item.entry.name || item.file));
+  libraryMessage.textContent = problem
+    ? 'Could not use it: ' + problem
+    : `Starting genome for ${kindNames[item.entry.genome.kind]} set. Press Reset to start a population from it.`;
+});
+
+saveGenomeButton.addEventListener('click', () => {
+  const agent = findSelected();
+  if (!agent) return;
+  const name = document.getElementById('save-name').value.trim();
+  const note = document.getElementById('save-note').value.trim();
+  const entry = makeLibraryEntry(agent, genomeToPlain(agent.genome, agent.kind), settings, name, note);
+  const fileName = libraryFileName(entry);
+  const text = JSON.stringify(entry, null, 2);
+  genomeBox.value = text;
+  try {
+    downloadText(fileName, text);
+  } catch (error) {
+    // downloads blocked: the text is in the paste box
+  }
+  libraryMessage.textContent =
+    `Saving ${fileName}: move the downloaded file into the genomes folder and commit it. ` +
+    'If no download appeared (the claude.ai page blocks them), the same text is in the paste box below: save it under that name.';
 });
 
 // ---------------------------------------------------------------
@@ -394,4 +483,5 @@ document.getElementById('params-apply').addEventListener('click', () => {
 
 saveSettings();
 reset();
+refreshLibrary();
 requestAnimationFrame(frame);

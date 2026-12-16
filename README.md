@@ -19,6 +19,7 @@ then open http://localhost:8000.
 index.html        page layout
 main.js           buttons, keyboard, inspector, animation loop
 panel.js          the parameter panel
+library.js        the genome library (saving and loading genomes/ files)
 render.js         drawing the world and the population plot
 sim/              the simulation itself, with no drawing code
   params.js       all parameters and their defaults
@@ -29,6 +30,7 @@ sim/              the simulation itself, with no drawing code
   contacts.js     predation, same-kind harm, eating food, repulsion
   evolution.js    death, reproduction, mutation
   world.js        creating the world and one time step
+genomes/          saved genomes, one JSON file each (see genomes/README.md)
 tools/run.js      headless test runs: node tools/run.js [steps] [seeds] [overrides JSON]
 ```
 

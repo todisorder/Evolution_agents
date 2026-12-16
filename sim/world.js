@@ -65,8 +65,9 @@ export function createAgent(world, kind, x, y) {
 // a copy of the starting genome for its kind if one is set, otherwise a random brain.
 function newGenome(world, kind) {
   const p = world.params;
-  if (p.startGenome && p.startGenome[kind]) {
-    return genomeFromPlain(p.startGenome[kind]);
+  const start = p.startGenome && p.startGenome[kind];
+  if (start && start.brain && start.brain.nIn === inputNames.length) {   // ignore a genome from an older brain
+    return genomeFromPlain(start);
   }
   return {
     radius: p.bodyRadius,
