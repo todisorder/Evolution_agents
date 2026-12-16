@@ -76,6 +76,10 @@ let mouse = { x: 0, y: 0, inside: false };   // mouse position in world coordina
 let plotSize = { w: 600, h: 110 };
 
 function reset() {
+  // A fresh seed each time, unless the box is unticked (then the seed in the box is reused)
+  if (document.getElementById('new-seed').checked) {
+    seedInput.value = 1 + Math.floor(Math.random() * 999999);
+  }
   settings.seed = Number(seedInput.value) || 1;
   world = createWorld({ ...settings });   // the world gets its own copy of the settings
   selectedId = null;
