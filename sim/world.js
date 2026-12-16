@@ -69,12 +69,15 @@ function newGenome(world, kind) {
   const start = p.startGenome && p.startGenome[kind];
   if (start && start.brain && start.brain.nIn === inputNames.length
       && start.brain.nOut === outputNames.length) {   // ignore a genome from an older brain
-    return genomeFromPlain(start);
+    const genome = genomeFromPlain(start);
+    if (!genome.topSpeed) genome.topSpeed = p.topSpeed;   // genomes saved before top speed was heritable
+    return genome;
   }
   return {
     radius: p.bodyRadius,
     alpha: p.antennaHalfAngle,
     omegaMax: p.initialOmegaMax,
+    topSpeed: p.topSpeed,
     brain: createBrain(world.rng, inputNames.length, p.hiddenNodes, outputNames.length, p.initialWeightScale),
   };
 }
@@ -137,7 +140,7 @@ export function step(world) {
     agent.turnRate = agent.genome.omegaMax * (agent.fR - agent.fL) / (agent.fR + agent.fL);
     const g = 1 - Math.exp(-10 * agent.stamina);           // tired agents slow down
     const rho = Math.exp(-0.1 * agent.genome.radius);      // big agents are slower
-    const targetSpeed = p.topSpeed * agent.fS * g * rho;   // the brain chooses how fast
+    const targetSpeed = agent.genome.topSpeed * agent.fS * g * rho;   // the brain chooses how fast
 
     agent.theta = agent.theta + dt * agent.turnRate;
     agent.speed = targetSpeed + (agent.speed - targetSpeed) * decay;

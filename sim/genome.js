@@ -8,6 +8,7 @@ export function genomeToPlain(genome, kind) {
     radius: genome.radius,
     alpha: genome.alpha,
     omegaMax: genome.omegaMax,
+    topSpeed: genome.topSpeed,
     brain: {
       nIn: b.nIn,
       nHidden: b.nHidden,
@@ -27,6 +28,7 @@ export function genomeFromPlain(plain) {
     radius: plain.radius,
     alpha: plain.alpha,
     omegaMax: plain.omegaMax,
+    topSpeed: plain.topSpeed,
     brain: {
       nIn: b.nIn,
       nHidden: b.nHidden,

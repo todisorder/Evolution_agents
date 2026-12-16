@@ -29,7 +29,7 @@ export const defaultParams = {
   initialWeightScale: 0.3,   // initial weights and biases are 0.3 * N(0,1)
 
   // Motion (section "Motion", proposed model)
-  topSpeed: 20,          // s0
+  topSpeed: 20,          // s0: top speed of random agents (heritable)
   speedTau: 0.5,         // tau_s, speed inertia
   initialOmegaMax: 3,    // maximum turning rate, heritable
   repulsion: false,      // push overlapping bodies apart after each move
@@ -57,7 +57,7 @@ export const defaultParams = {
 
   // Mutation
   mutationChance: 1 / 3,        // each value mutates with this probability
-  traitMutationSize: 0.2,       // radius, antenna angle, omegaMax: q -> q * (1 + 0.2 N)
+  traitMutationSize: 0.2,       // radius, antenna angle, omegaMax, topSpeed: q -> q * (1 + 0.2 N)
   weightMutationSize: 0.06,     // weights and biases: q -> q + 0.06 N
 
   // Food (section "Food")

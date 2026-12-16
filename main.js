@@ -175,12 +175,13 @@ function showInspector(agent) {
   html += row(outputNames[2], agent.fS, 1);
   html += '<h3>State</h3>';
   html += row('stamina', agent.stamina, 3);
-  html += row('speed', agent.speed, world.params.topSpeed);
+  html += row('speed', agent.speed, agent.genome.topSpeed);
   html += row('turn rate', agent.turnRate, agent.genome.omegaMax || 1);
   html += '<h3>Genome</h3>';
   html += row('radius', agent.genome.radius, 15);
   html += row('antenna angle', agent.genome.alpha, Math.PI / 2);
   html += row('ω_max', agent.genome.omegaMax, 6);
+  html += row('top speed', agent.genome.topSpeed, 40);
   inspector.innerHTML = html;
 }
 
