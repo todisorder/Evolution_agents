@@ -9,8 +9,8 @@ export const defaultParams = {
   width: 1000,
   height: 600,
   dt: 0.1,               // time step
-  initialPredators: 5,
-  initialPrey: 15,
+  initialPredators: 0,    // prey first; add predators later with the button
+  initialPrey: 30,
   initialFood: 1500,
 
   // Body and antennae (genome starting values)
@@ -36,9 +36,9 @@ export const defaultParams = {
 
   // Energy (section "Energy"): dE/dt = -(basalCost[kind] + speedCost*s^2 + turnCost*turnRate^2)
   initialStamina: { 1: 0.5, 2: 1.0 },
-  basalCost: { 1: 0.5, 2: 0.5 },   // per kind
-  speedCost: 0,
-  turnCost: 0,
+  basalCost: { 1: 0.3, 2: 0.3 },   // per kind
+  speedCost: 0.0015,     // at cruising speed ~12 this adds ~0.22, so basal + speed ~ the old 0.5
+  turnCost: 0.002,       // small: even a full-rate turn costs ~10x less than moving
 
   // Interactions (section "Interactions")
   contactFactor: 0.5,           // contact when distance < contactFactor * (r_i + r_j)
