@@ -66,7 +66,7 @@ function mutate(genome, world) {
     radius: scaled(genome.radius, 1, 30),
     alpha: scaled(genome.alpha, 0.05, Math.PI / 2),
     omegaMax: scaled(genome.omegaMax, 0, 30),
-    topSpeed: scaled(genome.topSpeed, 1, 100),
+    naturalSpeed: scaled(genome.naturalSpeed, 0.5, 200),
     brain: {
       nIn: brain.nIn,
       nHidden: brain.nHidden,

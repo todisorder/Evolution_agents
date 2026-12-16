@@ -10,8 +10,9 @@
 
 // The brain's outputs, in order:
 //   fL, fR - left and right antenna weights: the agent turns toward the stronger side
-//   fS     - speed choice: the fraction of its top speed the agent wants to go at
-export const outputNames = ['fL (left)', 'fR (right)', 'fS (speed)'];
+//   a      - speed drive: the agent wants speed naturalSpeed * exp(a). This output is NOT squashed,
+//            so a can be any number: a = 0 cruises at the natural speed, a > 0 goes faster, a < 0 slower.
+export const outputNames = ['fL (left)', 'fR (right)', 'a (speed drive)'];
 
 export function createBrain(rng, nIn, nHidden, nOut, scale) {
   const brain = {
@@ -35,7 +36,8 @@ function sigmoid(z) {
   return 1 / (1 + Math.exp(-z));
 }
 
-// Run the network on one input vector. Returns { hidden, outputs }.
+// Run the network on one input vector. Returns { hidden, outputs, raw }:
+// outputs are squashed into (0, 1) by the sigmoid, raw are the same sums before squashing.
 export function think(brain, inputs) {
   const hidden = new Float64Array(brain.nHidden);
   for (let j = 0; j < brain.nHidden; j++) {
@@ -47,12 +49,14 @@ export function think(brain, inputs) {
   }
 
   const outputs = new Float64Array(brain.nOut);
+  const raw = new Float64Array(brain.nOut);
   for (let k = 0; k < brain.nOut; k++) {
     let sum = brain.b2[k];
     for (let j = 0; j < brain.nHidden; j++) {
       sum += hidden[j] * brain.w2[j * brain.nOut + k];
     }
+    raw[k] = sum;
     outputs[k] = sigmoid(sum);
   }
-  return { hidden, outputs };
+  return { hidden, outputs, raw };
 }

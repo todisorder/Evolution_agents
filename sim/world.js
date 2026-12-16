@@ -55,7 +55,7 @@ export function createAgent(world, kind, x, y) {
     hidden: new Float64Array(p.hiddenNodes),
     fL: 0.5,
     fR: 0.5,
-    fS: 0.5,
+    speedDrive: 0,
 
     // Genome (inherited, with mutation)
     genome: newGenome(world, kind),
@@ -70,14 +70,14 @@ function newGenome(world, kind) {
   if (start && start.brain && start.brain.nIn === inputNames.length
       && start.brain.nOut === outputNames.length) {   // ignore a genome from an older brain
     const genome = genomeFromPlain(start);
-    if (!genome.topSpeed) genome.topSpeed = p.topSpeed;   // genomes saved before top speed was heritable
+    if (!genome.naturalSpeed) genome.naturalSpeed = p.naturalSpeed;   // genomes saved before natural speed existed
     return genome;
   }
   return {
     radius: p.bodyRadius,
     alpha: p.antennaHalfAngle,
     omegaMax: p.initialOmegaMax,
-    topSpeed: p.topSpeed,
+    naturalSpeed: p.naturalSpeed,
     brain: createBrain(world.rng, inputNames.length, p.hiddenNodes, outputNames.length, p.initialWeightScale),
   };
 }
@@ -125,13 +125,13 @@ export function step(world) {
     agent.inputs = sense(agent, world);
   }
 
-  // 2. Think: brain outputs fL, fR, fS in (0, 1) for each agent.
+  // 2. Think: brain outputs fL, fR in (0, 1) and the speed drive a (any number) for each agent.
   for (const agent of world.agents) {
     const result = think(agent.genome.brain, agent.inputs);
     agent.hidden = result.hidden;
     agent.fL = result.outputs[0];
     agent.fR = result.outputs[1];
-    agent.fS = result.outputs[2];
+    agent.speedDrive = result.raw[2];
   }
 
   // 3. Move (section "Motion", proposed model)
@@ -140,7 +140,9 @@ export function step(world) {
     agent.turnRate = agent.genome.omegaMax * (agent.fR - agent.fL) / (agent.fR + agent.fL);
     const g = 1 - Math.exp(-10 * agent.stamina);           // tired agents slow down
     const rho = Math.exp(-0.1 * agent.genome.radius);      // big agents are slower
-    const targetSpeed = agent.genome.topSpeed * agent.fS * g * rho;   // the brain chooses how fast
+    // The brain chooses how fast, around the natural speed; energy (speedCost) is the real limit
+    const wanted = Math.min(p.speedCap, agent.genome.naturalSpeed * Math.exp(agent.speedDrive));
+    const targetSpeed = wanted * g * rho;
 
     agent.theta = agent.theta + dt * agent.turnRate;
     agent.speed = targetSpeed + (agent.speed - targetSpeed) * decay;

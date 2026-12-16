@@ -25,6 +25,7 @@ export const panelLayout = [
   ]},
   { group: 'Motion', items: [
     { key: 'speedTau', label: 'speed inertia τ_s', step: 0.1, when: 'live' },
+    { key: 'speedCap', label: 'safety speed limit', step: 10, when: 'live' },
     { key: 'dt', label: 'time step Δt', step: 0.01, when: 'live' },
     { key: 'repulsion', label: 'repulsion', type: 'checkbox', when: 'live' },
   ]},
@@ -62,7 +63,7 @@ export const panelLayout = [
     { key: 'bodyRadius', label: 'body radius', step: 0.5, when: 'new' },
     { key: 'antennaHalfAngle', label: 'antenna angle α', step: 0.05, when: 'new' },
     { key: 'initialOmegaMax', label: 'max turning rate ω', step: 0.5, when: 'new' },
-    { key: 'topSpeed', label: 'top speed s₀', step: 1, when: 'new' },
+    { key: 'naturalSpeed', label: 'natural speed', step: 1, when: 'new' },
     { key: 'initialWeightScale', label: 'initial weight scale', step: 0.05, when: 'new' },
     { key: 'hiddenNodes', label: 'hidden nodes', step: 1, when: 'reset' },
   ]},
