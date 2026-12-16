@@ -6,6 +6,7 @@ import { sense, inputNames } from './sensing.js';
 import { createBrain, think } from './brain.js';
 import { applyContacts, separateBodies } from './contacts.js';
 import { applyDeaths, applyBirths } from './evolution.js';
+import { genomeFromPlain } from './genome.js';
 
 // ---------------------------------------------------------------
 // Creating the world and its agents
@@ -56,12 +57,22 @@ export function createAgent(world, kind, x, y) {
     fR: 0.5,
 
     // Genome (inherited, with mutation)
-    genome: {
-      radius: p.bodyRadius,
-      alpha: p.antennaHalfAngle,
-      omegaMax: p.initialOmegaMax,
-      brain: createBrain(world.rng, inputNames.length, p.hiddenNodes, 2, p.initialWeightScale),
-    },
+    genome: newGenome(world, kind),
+  };
+}
+
+// The genome of an agent created from nothing (not born from a parent):
+// a copy of the starting genome for its kind if one is set, otherwise a random brain.
+function newGenome(world, kind) {
+  const p = world.params;
+  if (p.startGenome && p.startGenome[kind]) {
+    return genomeFromPlain(p.startGenome[kind]);
+  }
+  return {
+    radius: p.bodyRadius,
+    alpha: p.antennaHalfAngle,
+    omegaMax: p.initialOmegaMax,
+    brain: createBrain(world.rng, inputNames.length, p.hiddenNodes, 2, p.initialWeightScale),
   };
 }
 

@@ -4,87 +4,112 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Evolution creatures</title>
-<meta name="claude:search" content="A live agent simulation of predators and prey, each steered by a small neural network that evolves over generations. The page shows a dark arena of red predators, blue prey and white food droplets, a population plot, an agent inspector, and play, step, reset, seed, speed and spawn controls. Also called an artificial life or neuroevolution sandbox.">
+<meta name="claude:search" content="A live agent simulation of predators and prey, each steered by a small neural network that evolves over generations. The page shows a dark arena of red predators, blue prey and white food droplets with a population plot beneath, and a side column of controls, an agent inspector with genome export, and a parameter panel. Also called an artificial life or neuroevolution sandbox.">
 <style>
-:root { color-scheme: light dark; --bg: light-dark(#f4f4f2, #1c1c1c); --ink: light-dark(#151515, #ececec); --line: light-dark(#d4d4d0, #3a3a3a); }
+:root { color-scheme: light dark; --bg: light-dark(#f4f4f2, #1c1c1c); --ink: light-dark(#151515, #ececec); --line: light-dark(#d4d4d0, #3a3a3a); --red: #c83737; }
 :root[data-theme=light] { color-scheme: light; }
 :root[data-theme=dark] { color-scheme: dark; }
 * { box-sizing: border-box; min-width: 0; }
-body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 system-ui, sans-serif; }
-main { max-width: 1320px; margin: 0 auto; padding: 16px; }
-h1 { font-size: 22px; margin: 0 0 12px; }
-.layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
-@media (min-width: 1000px) { .layout { grid-template-columns: minmax(0, 1fr) 260px; } }
-canvas { display: block; width: 100%; height: auto; border-radius: 6px; background: #141414; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 system-ui, sans-serif; }
+.app { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 12px; }
+@media (min-width: 900px) {
+  .app { grid-template-columns: minmax(0, 1fr) 360px; height: 100vh; }
+  .side { overflow-y: auto; padding-right: 4px; }
+}
+.stage { display: flex; flex-direction: column; gap: 8px; }
+canvas { display: block; border-radius: 6px; background: #141414; }
 #canvas { cursor: crosshair; }
-#plot { margin-top: 10px; }
-#inspector { font-size: 14px; }
-#inspector h2 { font-size: 16px; margin: 0 0 6px; }
-#inspector h3 { font-size: 13px; margin: 10px 0 4px; opacity: 0.7; font-weight: 600; }
-.row { display: grid; grid-template-columns: 100px 56px minmax(0, 1fr); gap: 6px; align-items: center; line-height: 1.6; }
+.legend { font-size: 13px; opacity: 0.8; }
+.legend b { font-weight: 600; }
+h1 { font-size: 18px; margin: 0 0 8px; }
+h2 { font-size: 15px; margin: 14px 0 6px; }
+.controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; }
+button, input, textarea { font: inherit; }
+button { min-height: 40px; padding: 0 12px; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: inherit; cursor: pointer; }
+button:disabled { opacity: 0.4; cursor: default; }
+button#play { background: var(--red); border-color: var(--red); color: white; min-width: 80px; }
+button.small { min-width: 40px; padding: 0 8px; }
+label { display: flex; gap: 6px; align-items: center; }
+input[type=number] { width: 80px; min-height: 36px; padding: 0 6px; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: inherit; font-size: 15px; }
+#speed-label { min-width: 2ch; text-align: right; font-variant-numeric: tabular-nums; }
+#stats { font-size: 14px; font-variant-numeric: tabular-nums; margin-bottom: 4px; }
+.hint, .note { font-size: 13px; opacity: 0.7; margin: 4px 0; }
+#inspector { font-size: 13px; }
+#inspector h3 { font-size: 12px; margin: 8px 0 2px; opacity: 0.7; font-weight: 600; }
+.row { display: grid; grid-template-columns: 100px 56px minmax(0, 1fr); gap: 6px; align-items: center; line-height: 1.5; }
 .num { text-align: right; font-variant-numeric: tabular-nums; }
 .bar { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; }
-.bar span { display: block; height: 100%; background: #c83737; }
-.controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 12px; }
-button, input { font: inherit; font-size: 16px; }
-button { min-height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: inherit; cursor: pointer; }
-button#play { background: #c83737; border-color: #c83737; color: white; min-width: 90px; }
-label { display: flex; gap: 6px; align-items: center; }
-input[type=number] { width: 80px; min-height: 44px; padding: 0 8px; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: inherit; }
-#stats { margin-top: 10px; font-variant-numeric: tabular-nums; }
-.legend { font-size: 14px; opacity: 0.8; }
-.legend b { font-weight: 600; }
-.hint { font-size: 14px; opacity: 0.7; }
-details#params-box { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 8px; }
-details#params-box summary { cursor: pointer; font-weight: 600; min-height: 44px; display: flex; align-items: center; }
-#params { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
-fieldset { border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px 10px; margin: 0; }
-legend { font-weight: 600; font-size: 14px; padding: 0 4px; }
-.param { display: grid; grid-template-columns: minmax(0, 1fr) 90px; gap: 8px; align-items: center; font-size: 14px; margin-top: 4px; }
-.param input[type=number] { width: 90px; min-height: 36px; }
-.param input[type=checkbox] { width: 22px; height: 22px; justify-self: start; }
-.param.changed span:first-child { color: #c83737; font-weight: 600; }
-.when { font-size: 12px; opacity: 0.7; margin-left: 6px; font-weight: 400; }
-textarea { width: 100%; margin-top: 10px; font: 13px/1.4 ui-monospace, monospace; background: transparent; color: inherit; border: 1px solid var(--line); border-radius: 6px; padding: 8px; }
+.bar span { display: block; height: 100%; background: var(--red); }
+details summary { cursor: pointer; font-weight: 600; min-height: 40px; display: flex; align-items: center; }
+#params { display: grid; gap: 10px; }
+fieldset { border: 1px solid var(--line); border-radius: 6px; padding: 4px 10px 8px; margin: 0; }
+legend { font-weight: 600; font-size: 13px; padding: 0 4px; }
+.param { display: grid; grid-template-columns: minmax(0, 1fr) 90px; gap: 8px; align-items: center; font-size: 13px; margin-top: 3px; }
+.param input[type=number] { width: 90px; min-height: 30px; }
+.param input[type=checkbox] { width: 20px; height: 20px; justify-self: start; }
+.param.changed span:first-child { color: var(--red); font-weight: 600; }
+.when { font-size: 11px; opacity: 0.7; margin-left: 6px; font-weight: 400; }
+textarea { width: 100%; font: 12px/1.4 ui-monospace, monospace; background: transparent; color: inherit; border: 1px solid var(--line); border-radius: 6px; padding: 6px; }
 </style>
 </head>
 <body>
-<main>
-  <h1>Evolution creatures</h1>
-  <div class="layout">
-    <div>
-      <canvas id="canvas" width="1000" height="600"></canvas>
-      <canvas id="plot" width="1000" height="140"></canvas>
-      <div class="legend"><b style="color:#c83737">predators</b> · <b style="color:#4a5cfa">prey</b> · <b>food ÷ 50</b>, over the last 20,000 steps</div>
-    </div>
-    <aside id="inspector"></aside>
+<div class="app">
+  <div class="stage" id="stage">
+    <canvas id="canvas"></canvas>
+    <canvas id="plot"></canvas>
+    <div class="legend"><b style="color:#c83737">predators</b> · <b style="color:#4a5cfa">prey</b> · <b>food ÷ 50</b>, over the last 20,000 steps</div>
   </div>
-  <div class="controls">
-    <button id="play">Play</button>
-    <button id="step">Step</button>
-    <button id="reset">Reset</button>
-    <label>Seed <input id="seed" type="number" value="1"></label>
-    <label>Steps per frame <input id="speed" type="range" min="1" max="20" value="1"> <span id="speed-label">1</span></label>
-  </div>
-  <div class="controls">
-    <button id="add-predators">+5 predators</button>
-    <button id="add-prey">+5 prey</button>
-    <button id="add-food">+200 food</button>
-  </div>
-  <div id="stats"></div>
-  <details id="params-box">
-    <summary>Parameters</summary>
-    <p class="hint">Changes apply at once unless marked. Changed values are highlighted and remembered in this browser.</p>
-    <div id="params"></div>
+
+  <div class="side">
+    <h1>Evolution creatures</h1>
     <div class="controls">
-      <button id="params-defaults">Restore defaults</button>
-      <button id="params-copy">Copy as JSON</button>
-      <button id="params-apply">Apply JSON below</button>
+      <button id="play">Play</button>
+      <button id="step">Step</button>
+      <button id="reset">Reset</button>
+      <label>Seed <input id="seed" type="number" value="1"></label>
     </div>
-    <textarea id="params-json" rows="4" placeholder="Paste parameters as JSON here, then press Apply JSON below"></textarea>
-  </details>
-  <p class="hint">Click an agent to inspect it. Keys, with the mouse over the arena: space = play/pause, F = predator at mouse, G = prey at mouse, D = food at mouse.</p>
-</main>
+    <div class="controls">
+      <span>Steps per frame</span>
+      <button id="slower" class="small" title="Fewer steps per frame (key <)">◀</button>
+      <input id="speed" type="range" min="1" max="50" value="1">
+      <button id="faster" class="small" title="More steps per frame (key >)">▶</button>
+      <span id="speed-label">1</span>
+    </div>
+    <div class="controls">
+      <button id="add-predators">+5 predators</button>
+      <button id="add-prey">+5 prey</button>
+      <button id="add-food">+200 food</button>
+    </div>
+    <div id="stats"></div>
+    <p class="hint">Keys over the arena: space play/pause · &lt; &gt; speed · F predator · G prey · D food. Click an agent to inspect it.</p>
+
+    <h2>Inspector</h2>
+    <div id="inspector"></div>
+    <div class="controls">
+      <button id="use-genome" disabled>Use as starting genome</button>
+      <button id="copy-genome" disabled>Copy genome</button>
+    </div>
+
+    <h2>Starting genomes</h2>
+    <div id="start-genomes"></div>
+    <textarea id="genome-json" rows="3" placeholder="Paste a copied genome here, then press Use pasted genome"></textarea>
+    <div class="controls">
+      <button id="paste-genome">Use pasted genome</button>
+    </div>
+
+    <details id="params-box">
+      <summary>Parameters</summary>
+      <p class="hint">Changes apply at once unless marked. Changed values are highlighted and remembered in this browser.</p>
+      <div id="params"></div>
+      <div class="controls" style="margin-top:8px">
+        <button id="params-defaults">Restore defaults</button>
+        <button id="params-copy">Copy as JSON</button>
+        <button id="params-apply">Apply JSON below</button>
+      </div>
+      <textarea id="params-json" rows="4" placeholder="Paste parameters as JSON here, then press Apply JSON below"></textarea>
+    </details>
+  </div>
+</div>
 <script type="module" src="main.js"></script>
 </body>
 </html>

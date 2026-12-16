@@ -66,6 +66,10 @@ export const defaultParams = {
   foodLifetime: 0,       // droplets disappear after this much simulation time; 0 = never (as in the old program)
   maxFood: 3000,         // no new droplets above this number
 
+  // Starting genomes for agents created from nothing, per kind (null = random).
+  // Set from the inspector ("Use as starting genome") or by pasting a saved genome.
+  startGenome: { 1: null, 2: null },
+
   // Population history for the plot
   historyEvery: 10,      // record every this many steps
   historyLength: 2000,   // keep this many records

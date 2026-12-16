@@ -10,9 +10,8 @@ const colors = {
 };
 
 // Population plot: one line per series, each scaled to the plot height
-export function drawHistory(ctx, world) {
-  const w = ctx.canvas.width;
-  const h = ctx.canvas.height;
+// w, h: size of the plot in screen pixels
+export function drawHistory(ctx, world, w, h) {
   const history = world.history;
   ctx.fillStyle = colors.background;
   ctx.fillRect(0, 0, w, h);

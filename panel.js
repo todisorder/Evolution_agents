@@ -12,6 +12,8 @@ export const panelLayout = [
     { key: 'initialPredators', label: 'predators', step: 1, when: 'reset' },
     { key: 'initialPrey', label: 'prey', step: 1, when: 'reset' },
     { key: 'initialFood', label: 'food droplets', step: 100, when: 'reset' },
+    { key: 'width', label: 'world width', step: 50, when: 'reset' },
+    { key: 'height', label: 'world height', step: 50, when: 'reset' },
   ]},
   { group: 'Food', items: [
     { key: 'foodRate', label: 'spawn rate', step: 0.5, when: 'live' },
@@ -55,7 +57,7 @@ export const panelLayout = [
     { key: 'senseCutoff', label: 'cutoff distance', step: 5, when: 'live' },
     { key: 'signalDecay', label: 'signal decay', step: 0.01, when: 'live' },
   ]},
-  { group: 'New agents', items: [
+  { group: 'Agents made from nothing', note: 'Initial population, spawn buttons and keys. Children inherit from their parent instead. A starting genome, if set, replaces the last five.', items: [
     { key: 'initialStamina.1', label: 'stamina, predator', step: 0.1, when: 'new' },
     { key: 'initialStamina.2', label: 'stamina, prey', step: 0.1, when: 'new' },
     { key: 'bodyRadius', label: 'body radius', step: 0.5, when: 'new' },
@@ -83,6 +85,7 @@ export function buildPanel(container) {
   let html = '';
   for (const section of panelLayout) {
     html += `<fieldset><legend>${section.group}</legend>`;
+    if (section.note) html += `<p class="note">${section.note}</p>`;
     for (const item of section.items) {
       const id = 'p-' + item.key.replace('.', '-');
       const tag = item.when === 'live' ? '' : `<span class="when">${item.when === 'new' ? 'new agents' : 'on reset'}</span>`;

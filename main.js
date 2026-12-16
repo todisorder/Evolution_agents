@@ -1,15 +1,18 @@
-// The app: canvas, buttons, keyboard, inspector panel and the animation loop.
+// The app: canvas, buttons, keyboard, inspector, parameter panel and the animation loop.
 
 import { defaultParams } from './sim/params.js';
 import { createWorld, step, addAgent, addFood } from './sim/world.js';
 import { inputNames } from './sim/sensing.js';
 import { torusDistance } from './sim/geometry.js';
+import { genomeToPlain } from './sim/genome.js';
 import { draw, drawHistory } from './render.js';
-import { buildPanel, refreshPanel, setValue } from './panel.js';
+import { buildPanel, refreshPanel, setValue, panelLayout } from './panel.js';
 
 const canvas = document.getElementById('canvas');
 const ctx = canvas.getContext('2d');
-const plotCtx = document.getElementById('plot').getContext('2d');
+const plot = document.getElementById('plot');
+const plotCtx = plot.getContext('2d');
+const stage = document.getElementById('stage');
 
 const playButton = document.getElementById('play');
 const seedInput = document.getElementById('seed');
@@ -17,9 +20,19 @@ const speedInput = document.getElementById('speed');
 const speedLabel = document.getElementById('speed-label');
 const stats = document.getElementById('stats');
 const inspector = document.getElementById('inspector');
+const useGenomeButton = document.getElementById('use-genome');
+const copyGenomeButton = document.getElementById('copy-genome');
+const startGenomesBox = document.getElementById('start-genomes');
+const genomeBox = document.getElementById('genome-json');
 
-// The parameters in use. The running world reads this same object,
-// so a change in the panel takes effect at once.
+const kindNames = { 1: 'predator', 2: 'prey' };
+
+// ---------------------------------------------------------------
+// Parameters. The world keeps its own copy, made at Reset;
+// saveSettings passes later changes on to it, except reset-only ones.
+// ---------------------------------------------------------------
+
+let world = null;
 const storageKey = 'evolution-creatures-params-v1';
 const settings = JSON.parse(JSON.stringify(defaultParams));
 try {
@@ -29,17 +42,73 @@ try {
   // no saved parameters (or storage not available): use the defaults
 }
 
-let world;
+// Parameters that only take effect on Reset (world size, initial counts, ...)
+const resetOnlyKeys = new Set(['seed']);
+for (const section of panelLayout) {
+  for (const item of section.items) {
+    if (item.when === 'reset') resetOnlyKeys.add(item.key);
+  }
+}
+
+// Store the settings, and pass every change that is not reset-only to the running world
+function saveSettings() {
+  if (world) {
+    for (const key of Object.keys(settings)) {
+      if (!resetOnlyKeys.has(key)) world.params[key] = settings[key];
+    }
+  }
+  try {
+    localStorage.setItem(storageKey, JSON.stringify(settings));
+  } catch (error) {
+    // storage not available: changes last until the page is reloaded
+  }
+  refreshPanel(panel, settings, defaultParams);
+  showStartGenomes();
+}
+
+// ---------------------------------------------------------------
+// World, layout and drawing
+// ---------------------------------------------------------------
+
 let running = false;
-let selectedId = null;                 // id of the agent shown in the inspector
+let selectedId = null;                       // id of the agent shown in the inspector
 let mouse = { x: 0, y: 0, inside: false };   // mouse position in world coordinates
+let plotSize = { w: 600, h: 110 };
 
 function reset() {
   settings.seed = Number(seedInput.value) || 1;
-  world = createWorld(settings);
-  canvas.width = settings.width;
-  canvas.height = settings.height;
+  world = createWorld({ ...settings });   // the world gets its own copy of the settings
   selectedId = null;
+  layout();
+}
+
+// Size the canvases to fit the screen, drawing at the screen's real pixel density
+// so lines and circles stay sharp.
+function layout() {
+  const p = world.params;
+  const dpr = window.devicePixelRatio || 1;
+  const plotHeight = 110;
+  const availableWidth = stage.clientWidth;
+  const wide = window.innerWidth >= 900;
+  const availableHeight = wide ? window.innerHeight - 24 - plotHeight - 40 : Infinity;
+  const scale = Math.min(availableWidth / p.width, availableHeight / p.height);
+  const cssWidth = Math.floor(p.width * scale);
+  const cssHeight = Math.floor(p.height * scale);
+
+  canvas.style.width = cssWidth + 'px';
+  canvas.style.height = cssHeight + 'px';
+  canvas.width = Math.round(cssWidth * dpr);
+  canvas.height = Math.round(cssHeight * dpr);
+  // From now on the arena is drawn in world coordinates
+  ctx.setTransform(canvas.width / p.width, 0, 0, canvas.height / p.height, 0, 0);
+
+  plot.style.width = cssWidth + 'px';
+  plot.style.height = plotHeight + 'px';
+  plot.width = Math.round(cssWidth * dpr);
+  plot.height = Math.round(plotHeight * dpr);
+  plotCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  plotSize = { w: cssWidth, h: plotHeight };
+
   redraw();
 }
 
@@ -50,7 +119,7 @@ function findSelected() {
 function redraw() {
   const selected = findSelected();
   draw(ctx, world, selected);
-  drawHistory(plotCtx, world);
+  drawHistory(plotCtx, world, plotSize.w, plotSize.h);
 
   let predators = 0;
   let prey = 0;
@@ -65,7 +134,13 @@ function redraw() {
     `highest generation ${maxGeneration} · time ${world.time.toFixed(1)} · step ${world.stepCount}`;
 
   showInspector(selected);
+  useGenomeButton.disabled = !selected;
+  copyGenomeButton.disabled = !selected;
 }
+
+// ---------------------------------------------------------------
+// Inspector
+// ---------------------------------------------------------------
 
 // One row of the inspector: name, number, and a small bar
 function row(name, value, barMax) {
@@ -79,8 +154,7 @@ function showInspector(agent) {
     inspector.innerHTML = '<p class="hint">Click an agent to see what it senses and decides.</p>';
     return;
   }
-  const kindName = agent.kind === 1 ? 'predator' : 'prey';
-  let html = `<h2>Agent ${agent.id} · ${kindName}</h2>`;
+  let html = `<div><b>Agent ${agent.id} · ${kindNames[agent.kind]}</b></div>`;
   html += `<div class="hint">generation ${agent.generation} · ${agent.children} children · ` +
           `age ${(world.time - agent.born).toFixed(1)}</div>`;
   html += '<h3>Inputs</h3>';
@@ -101,9 +175,83 @@ function showInspector(agent) {
   inspector.innerHTML = html;
 }
 
+// ---------------------------------------------------------------
+// Starting genomes
+// ---------------------------------------------------------------
+
+function selectedGenomePlain() {
+  const agent = findSelected();
+  if (!agent) return null;
+  const plain = genomeToPlain(agent.genome, agent.kind);
+  plain.source = `agent ${agent.id}, generation ${agent.generation}`;
+  return plain;
+}
+
+function showStartGenomes() {
+  let html = '';
+  for (const kind of [1, 2]) {
+    const genome = settings.startGenome[kind];
+    const text = genome ? `from ${genome.source || 'a pasted genome'}` : 'random';
+    html += `<div class="controls"><span><b>${kindNames[kind]}:</b> ${text}</span>`;
+    if (genome) html += `<button class="small" data-clear="${kind}">Clear</button>`;
+    html += '</div>';
+  }
+  startGenomesBox.innerHTML = html;
+}
+
+startGenomesBox.addEventListener('click', (event) => {
+  const kind = event.target.dataset.clear;
+  if (!kind) return;
+  settings.startGenome[kind] = null;
+  saveSettings();
+});
+
+useGenomeButton.addEventListener('click', () => {
+  const plain = selectedGenomePlain();
+  if (!plain) return;
+  settings.startGenome[plain.kind] = plain;
+  saveSettings();
+});
+
+copyGenomeButton.addEventListener('click', async () => {
+  const plain = selectedGenomePlain();
+  if (!plain) return;
+  const text = JSON.stringify(plain);
+  genomeBox.value = text;
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch (error) {
+    genomeBox.select();   // copying refused: the text is in the box to copy by hand
+  }
+});
+
+document.getElementById('paste-genome').addEventListener('click', () => {
+  try {
+    const plain = JSON.parse(genomeBox.value);
+    if ((plain.kind !== 1 && plain.kind !== 2) || !plain.brain || !plain.brain.w1) {
+      throw new Error('this does not look like a copied genome');
+    }
+    if (!plain.source) plain.source = 'a pasted genome';
+    settings.startGenome[plain.kind] = plain;
+    saveSettings();
+  } catch (error) {
+    genomeBox.value = 'Could not use that: ' + error.message;
+  }
+});
+
+// ---------------------------------------------------------------
+// Running
+// ---------------------------------------------------------------
+
 function setRunning(value) {
   running = value;
   playButton.textContent = running ? 'Pause' : 'Play';
+}
+
+function setSpeed(value) {
+  const v = Math.max(1, Math.min(Number(speedInput.max), value));
+  speedInput.value = v;
+  speedLabel.textContent = v;
 }
 
 // Animation loop: run k simulation steps, then draw once
@@ -116,12 +264,16 @@ function frame() {
   requestAnimationFrame(frame);
 }
 
+// ---------------------------------------------------------------
+// Mouse, buttons and keys
+// ---------------------------------------------------------------
+
 // Convert a mouse event to world coordinates
 function worldPosition(event) {
   const box = canvas.getBoundingClientRect();
   return {
-    x: (event.clientX - box.left) * canvas.width / box.width,
-    y: (event.clientY - box.top) * canvas.height / box.height,
+    x: (event.clientX - box.left) * world.params.width / box.width,
+    y: (event.clientY - box.top) * world.params.height / box.height,
   };
 }
 
@@ -131,7 +283,7 @@ canvas.addEventListener('mousemove', (event) => {
 });
 canvas.addEventListener('mouseleave', () => { mouse.inside = false; });
 
-// Click on the canvas: select the nearest agent within 20 pixels
+// Click on the canvas: select the nearest agent within 20 world pixels
 canvas.addEventListener('click', (event) => {
   const pos = worldPosition(event);
   let best = null;
@@ -147,10 +299,12 @@ canvas.addEventListener('click', (event) => {
   redraw();
 });
 
-// Buttons
 playButton.addEventListener('click', () => setRunning(!running));
 document.getElementById('step').addEventListener('click', () => { step(world); redraw(); });
 document.getElementById('reset').addEventListener('click', () => { setRunning(false); reset(); });
+document.getElementById('slower').addEventListener('click', () => setSpeed(Number(speedInput.value) - 1));
+document.getElementById('faster').addEventListener('click', () => setSpeed(Number(speedInput.value) + 1));
+speedInput.addEventListener('input', () => setSpeed(Number(speedInput.value)));
 document.getElementById('add-predators').addEventListener('click', () => {
   for (let n = 0; n < 5; n++) addAgent(world, 1);
   redraw();
@@ -163,11 +317,7 @@ document.getElementById('add-food').addEventListener('click', () => {
   for (let n = 0; n < 200; n++) addFood(world);
   redraw();
 });
-speedInput.addEventListener('input', () => {
-  speedLabel.textContent = speedInput.value;
-});
 
-// Keyboard
 document.addEventListener('keydown', (event) => {
   if (event.target.tagName === 'INPUT' || event.target.tagName === 'TEXTAREA') return;
   if (event.code === 'Space') {
@@ -175,6 +325,8 @@ document.addEventListener('keydown', (event) => {
     setRunning(!running);
     return;
   }
+  if (event.key === '>' || event.key === '.') setSpeed(Number(speedInput.value) + 1);
+  if (event.key === '<' || event.key === ',') setSpeed(Number(speedInput.value) - 1);
   if (!mouse.inside) return;
   if (event.code === 'KeyF') addAgent(world, 1, mouse.x, mouse.y);
   if (event.code === 'KeyG') addAgent(world, 2, mouse.x, mouse.y);
@@ -182,21 +334,16 @@ document.addEventListener('keydown', (event) => {
   redraw();
 });
 
+window.addEventListener('resize', layout);
+
+// ---------------------------------------------------------------
 // Parameter panel
+// ---------------------------------------------------------------
+
 const panel = document.getElementById('params');
 const jsonBox = document.getElementById('params-json');
 
-function saveSettings() {
-  try {
-    localStorage.setItem(storageKey, JSON.stringify(settings));
-  } catch (error) {
-    // storage not available: changes last until the page is reloaded
-  }
-  refreshPanel(panel, settings, defaultParams);
-}
-
 buildPanel(panel);
-refreshPanel(panel, settings, defaultParams);
 
 panel.addEventListener('change', (event) => {
   const input = event.target;
@@ -212,7 +359,9 @@ panel.addEventListener('change', (event) => {
 });
 
 document.getElementById('params-defaults').addEventListener('click', () => {
+  const keepGenomes = settings.startGenome;   // starting genomes have their own Clear buttons
   Object.assign(settings, JSON.parse(JSON.stringify(defaultParams)));
+  settings.startGenome = keepGenomes;
   saveSettings();
 });
 
@@ -222,19 +371,23 @@ document.getElementById('params-copy').addEventListener('click', async () => {
   try {
     await navigator.clipboard.writeText(text);
   } catch (error) {
-    jsonBox.select();   // copying refused: the text is in the box to copy by hand
+    jsonBox.select();
   }
 });
 
 document.getElementById('params-apply').addEventListener('click', () => {
   try {
-    const values = JSON.parse(jsonBox.value);
-    Object.assign(settings, values);
+    Object.assign(settings, JSON.parse(jsonBox.value));
     saveSettings();
   } catch (error) {
     jsonBox.value = 'Could not read that as JSON: ' + error.message;
   }
 });
 
+// ---------------------------------------------------------------
+// Start
+// ---------------------------------------------------------------
+
+saveSettings();
 reset();
 requestAnimationFrame(frame);
