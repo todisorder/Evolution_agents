@@ -1,0 +1,72 @@
+// All model parameters in one place.
+// Units: lengths in pixels, time in simulation time units, rates per unit time.
+// Section names refer to the doc "Evolution creatures — model specification".
+
+export const defaultParams = {
+  seed: 1,
+
+  // World
+  width: 1000,
+  height: 600,
+  dt: 0.1,               // time step
+  initialPredators: 5,
+  initialPrey: 15,
+  initialFood: 1500,
+
+  // Body and antennae (genome starting values)
+  bodyRadius: 5,
+  antennaLength: 15,
+  antennaHalfAngle: 2 * Math.PI / 13,
+
+  // Sensing (section "Sensing")
+  foodSignal: 100,       // strength of a food droplet's signal at distance 0
+  bodySignal: 400,       // strength of another agent's signal at distance 0
+  signalDecay: 0.1,      // signals fall off as exp(-signalDecay * distance)
+  senseCutoff: 60,       // ignore anything farther than this (signal below 0.3%)
+
+  // Brain (section "Brain")
+  hiddenNodes: 20,
+  initialWeightScale: 0.3,   // initial weights and biases are 0.3 * N(0,1)
+
+  // Motion (section "Motion", proposed model)
+  topSpeed: 20,          // s0
+  speedTau: 0.5,         // tau_s, speed inertia
+  initialOmegaMax: 3,    // maximum turning rate, heritable
+  repulsion: false,      // push overlapping bodies apart after each move
+
+  // Energy (section "Energy"): dE/dt = -(basalCost[kind] + speedCost*s^2 + turnCost*turnRate^2)
+  initialStamina: { 1: 0.5, 2: 1.0 },
+  basalCost: { 1: 0.5, 2: 0.5 },   // per kind
+  speedCost: 0,
+  turnCost: 0,
+
+  // Interactions (section "Interactions")
+  contactFactor: 0.5,           // contact when distance < contactFactor * (r_i + r_j)
+  predationRate: 30,            // beta: stamina drained from prey per unit time of contact
+  predationEfficiency: 0.8,     // eta: fraction of it the predator keeps
+  sameKindHarm: { 1: 12.0, 2: 2.2 },   // gamma: E -> E * exp(-gamma * dt) while in contact
+  foodValue: 2,                 // stamina gained per droplet
+
+  // Death and reproduction (section "Death, reproduction and mutation")
+  starvationLevel: 0.01,        // below this stamina an agent may die...
+  starvationDeathRate: 2.2,     // ...at this rate
+  birthRate: 0.025,             // maximum birth rate, reached at high stamina
+  birthCost: 0.01,              // fraction of stamina the parent loses per birth
+  birthSpread: 50,              // newborn placed within +-25 px of the parent
+  maxAgents: 600,               // births stop above this population
+
+  // Mutation
+  mutationChance: 1 / 3,        // each value mutates with this probability
+  traitMutationSize: 0.2,       // radius, antenna angle, omegaMax: q -> q * (1 + 0.2 N)
+  weightMutationSize: 0.06,     // weights and biases: q -> q + 0.06 N
+
+  // Food (section "Food")
+  foodRate: 6.5,         // droplets per unit time
+  foodRadius: 3,
+  foodLifetime: 0,       // droplets disappear after this much simulation time; 0 = never (as in the old program)
+  maxFood: 3000,         // no new droplets above this number
+
+  // Population history for the plot
+  historyEvery: 10,      // record every this many steps
+  historyLength: 2000,   // keep this many records
+};
