@@ -174,7 +174,7 @@ function showInspector(agent) {
   html += row(outputNames[1], agent.fR, 1);
   html += row(outputNames[2], agent.speedDrive, 3);
   html += '<h3>State</h3>';
-  html += row('stamina', agent.stamina, 3);
+  html += row('stamina', agent.stamina, world.params.staminaCapacity[agent.kind]);
   html += row('speed', agent.speed, 2 * agent.genome.naturalSpeed);
   html += row('turn rate', agent.turnRate, agent.genome.omegaMax || 1);
   html += '<h3>Genome</h3>';

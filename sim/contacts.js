@@ -8,6 +8,14 @@
 
 import { torusDelta, torusDistance, wrap } from './geometry.js';
 
+// Satiation: add a gain G to an agent's stamina, with diminishing returns near its capacity C.
+// Exact rule E -> C - (C - E) * exp(-G / C): a hungry agent gets almost all of G, a full one
+// almost nothing, E never exceeds C, and two gains in a row equal one gain of their sum.
+function gainStamina(agent, G, params) {
+  const C = params.staminaCapacity[agent.kind];
+  agent.stamina = C - (C - agent.stamina) * Math.exp(-G / C);
+}
+
 export function applyContacts(world) {
   const p = world.params;
   const dt = p.dt;
@@ -34,7 +42,7 @@ export function applyContacts(world) {
         const prey = a.kind === 1 ? b : a;
         const amount = Math.min(p.predationRate * dt, prey.stamina);
         prey.stamina -= amount;
-        predator.stamina += p.predationEfficiency * amount;
+        gainStamina(predator, p.predationEfficiency * amount, p);
         if (prey.stamina <= 0) {
           prey.alive = false;
           prey.causeOfDeath = 'eaten';
@@ -50,7 +58,7 @@ export function applyContacts(world) {
       if (drop.eaten) continue;
       if (torusDistance(agent.x, agent.y, drop.x, drop.y, p) < agent.genome.radius) {
         drop.eaten = true;
-        agent.stamina += p.foodValue;
+        gainStamina(agent, p.foodValue, p);
       }
     }
   }

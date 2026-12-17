@@ -46,6 +46,7 @@ Keep this file in step with the code: a change in =sim/= should come with a chan
 | =repulsion=           |                              | false                    | Motion                 |
 | =initialStamina=      | \(E_0^{(k)}\)                | 0.5 (pred.), 1 (prey)    | Random agents, Birth   |
 | =basalCost=           | \(c_0^{(k)}\)                | 0.3, 0.3                 | Energy                 |
+| =staminaCapacity=     | \(C^{(k)}\)                  | 5, 5                     | Contacts (satiation)   |
 | =speedCost=           | \(c_1\)                      | 0.0015                   | Energy                 |
 | =turnCost=            | \(c_2\)                      | 0.002                    | Energy                 |
 | =contactFactor=       | \(\kappa\)                   | 0.5                      | Contacts               |
@@ -202,6 +203,17 @@ is needed for contacts to happen at all.
 
 * Contacts
 
+Every stamina gain \(G\) in this section (predation and food) is applied with satiation,
+\begin{equation*}
+E \leftarrow C^{(k)} - \big(C^{(k)} - E\big)\, e^{-G / C^{(k)}} ,
+\end{equation*}
+written below as \(E \leftarrow E \oplus G\). For gains alone this is \(E = C(1 - e^{-R/C})\) with a hidden
+reserve \(R\) that receives the gains in full, so a hungry agent gets almost all of \(G\), a
+full one almost nothing, \(E\) never exceeds \(C\), and
+\((E \oplus G_1) \oplus G_2 = E \oplus (G_1 + G_2)\). As \(C \to \infty\) this tends to
+\(E \leftarrow E + G\). In the continuous limit the intake is damped by the factor
+\((1 - E/C)\). Losses (same-kind harm, being eaten, running costs) are not affected.
+
 Two agents are in contact when
 \begin{equation*}
 d(x_i, x_j) < \kappa\, (r_i + r_j).
@@ -217,15 +229,15 @@ in this step:
   \begin{equation*}
   \Delta = \min\big(\beta\, \Delta t,\ E_{\text{prey}}\big), \qquad
   E_{\text{prey}} \leftarrow E_{\text{prey}} - \Delta, \qquad
-  E_{\text{pred}} \leftarrow E_{\text{pred}} + \eta\, \Delta ,
+  E_{\text{pred}} \leftarrow E_{\text{pred}} \oplus \eta\, \Delta ,
   \end{equation*}
   and a prey brought to \(E_{\text{prey}} = 0\) dies at once.
 
 Then each living prey, in list order, eats every droplet \(y\) with \(d(x, y) < r\):
 \begin{equation*}
-E \leftarrow E + F,
+E \leftarrow E \oplus F,
 \end{equation*}
-and the droplet is removed. A droplet under two prey goes to the first in the list.
+and the droplet is removed, even when the prey is full. A droplet under two prey goes to the first in the list.
 
 * Energy
 

@@ -35,6 +35,8 @@ export const panelLayout = [
     { key: 'basalCost.2', label: 'basal cost, prey', step: 0.05, when: 'live' },
     { key: 'speedCost', label: 'speed cost c₁', step: 0.0001, when: 'live' },
     { key: 'turnCost', label: 'turning cost c₂', step: 0.001, when: 'live' },
+    { key: 'staminaCapacity.1', label: 'capacity C, predator', step: 0.5, when: 'live' },
+    { key: 'staminaCapacity.2', label: 'capacity C, prey', step: 0.5, when: 'live' },
   ]},
   { group: 'Contacts', items: [
     { key: 'contactFactor', label: 'contact factor κ_c', step: 0.1, when: 'live' },

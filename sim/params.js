@@ -37,6 +37,7 @@ export const defaultParams = {
 
   // Energy (section "Energy"): dE/dt = -(basalCost[kind] + speedCost*s^2 + turnCost*turnRate^2)
   initialStamina: { 1: 0.5, 2: 1.0 },
+  staminaCapacity: { 1: 5, 2: 5 },   // satiation: gains saturate as stamina approaches this
   basalCost: { 1: 0.3, 2: 0.3 },   // per kind
   speedCost: 0.0015,     // at cruising speed ~12 this adds ~0.22, so basal + speed ~ the old 0.5
   turnCost: 0.002,       // small: even a full-rate turn costs ~10x less than moving
