@@ -1,0 +1,7 @@
+# Files git should never track
+
+# LaTeX preview images that org-mode generates next to docs/model.org
+ltximg/
+
+# Folder settings that macOS Finder creates
+.DS_Store
