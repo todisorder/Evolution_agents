@@ -74,7 +74,7 @@ function saveSettings() {
 // ---------------------------------------------------------------
 
 let running = false;
-let selectedId = null;                       // id of the agent shown in the inspector
+let selectedAgent = null;   // the agent shown in the inspector; kept after it dies, so its genome can still be saved
 let mouse = { x: 0, y: 0, inside: false };   // mouse position in world coordinates
 let plotSize = { w: 600, h: 110 };
 
@@ -85,7 +85,7 @@ function reset() {
   }
   settings.seed = Number(seedInput.value) || 1;
   world = createWorld({ ...settings });   // the world gets its own copy of the settings
-  selectedId = null;
+  selectedAgent = null;
   layout();
 }
 
@@ -120,12 +120,12 @@ function layout() {
 }
 
 function findSelected() {
-  return world.agents.find(agent => agent.id === selectedId) || null;
+  return selectedAgent;
 }
 
 function redraw() {
   const selected = findSelected();
-  draw(ctx, world, selected);
+  draw(ctx, world, selected && selected.alive ? selected : null);   // no ring for a dead agent
   drawHistory(plotCtx, world, plotSize.w, plotSize.h);
 
   let predators = 0;
@@ -143,7 +143,6 @@ function redraw() {
   showInspector(selected);
   useGenomeButton.disabled = !selected;
   copyGenomeButton.disabled = !selected;
-  saveGenomeButton.disabled = !selected;
 }
 
 // ---------------------------------------------------------------
@@ -163,8 +162,13 @@ function showInspector(agent) {
     return;
   }
   let html = `<div><b>Agent ${agent.id} · ${kindNames[agent.kind]}</b></div>`;
-  html += `<div class="hint">generation ${agent.generation} · ${agent.children} children · ` +
-          `age ${(world.time - agent.born).toFixed(1)}</div>`;
+  if (agent.alive) {
+    html += `<div class="hint">generation ${agent.generation} · ${agent.children} children · ` +
+            `age ${(world.time - agent.born).toFixed(1)}</div>`;
+  } else {
+    html += `<div class="hint">generation ${agent.generation} · ${agent.children} children · ` +
+            `<b>died (${agent.causeOfDeath})</b>: last values shown; its genome can still be saved</div>`;
+  }
   html += '<h3>Inputs</h3>';
   for (let i = 0; i < inputNames.length; i++) {
     html += row(inputNames[i], agent.inputs[i], 2);
@@ -316,12 +320,37 @@ libraryLoad.addEventListener('click', () => {
     : `Starting genome for ${kindNames[item.entry.genome.kind]} set. Press Reset to start a population from it.`;
 });
 
+// Save to library: the selected agent (alive or dead), or, with none selected, the genome in the paste box
 saveGenomeButton.addEventListener('click', () => {
-  const agent = findSelected();
-  if (!agent) return;
   const name = document.getElementById('save-name').value.trim();
   const note = document.getElementById('save-note').value.trim();
-  const entry = makeLibraryEntry(agent, genomeToPlain(agent.genome, agent.kind), settings, name, note);
+  let entry;
+  const agent = findSelected();
+  if (agent) {
+    entry = makeLibraryEntry(agent, genomeToPlain(agent.genome, agent.kind), settings, name, note);
+  } else {
+    let pasted;
+    try {
+      pasted = JSON.parse(genomeBox.value);
+    } catch (error) {
+      libraryMessage.textContent = 'Nothing to save: select an agent, or paste a copied genome into the box below.';
+      return;
+    }
+    const plain = pasted.genome || pasted;   // a whole library file, or a copied genome
+    const problem = incompatibility(plain, inputNames.length, outputNames.length);
+    if (problem) {
+      libraryMessage.textContent = 'Could not save it: ' + problem;
+      return;
+    }
+    // A copied genome remembers its origin as "agent 3410, generation 57"
+    const origin = (plain.source || '').match(/agent (\d+), generation (\d+)/);
+    const pseudoAgent = {
+      id: origin ? Number(origin[1]) : (pasted.agentId || 0),
+      generation: origin ? Number(origin[2]) : (pasted.generation || 0),
+    };
+    // keep the parameters it was saved under, if the pasted text is a library file
+    entry = makeLibraryEntry(pseudoAgent, plain, pasted.params || settings, name || pasted.name || '', note || pasted.note || '');
+  }
   const fileName = libraryFileName(entry);
   const text = JSON.stringify(entry, null, 2);
   genomeBox.value = text;
@@ -391,7 +420,7 @@ canvas.addEventListener('click', (event) => {
       bestDistance = d;
     }
   }
-  selectedId = best ? best.id : null;
+  selectedAgent = best;
   redraw();
 });
 
