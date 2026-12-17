@@ -14,7 +14,7 @@ export const defaultParams = {
   initialFood: 1500,
 
   // Body and antennae (genome starting values)
-  bodyRadius: 5,
+  bodyRadius: 5,         // also the reference size r0: mass = (radius / bodyRadius)^2
   antennaLength: 15,
   antennaHalfAngle: 2 * Math.PI / 13,
 
@@ -29,13 +29,13 @@ export const defaultParams = {
   initialWeightScale: 0.3,   // initial weights and biases are 0.3 * N(0,1)
 
   // Motion (section "Motion", proposed model)
-  naturalSpeed: 20,      // natural (cruising) speed of random agents; heritable
+  naturalSpeed: 12,      // natural (cruising) speed of random agents; heritable
   speedCap: 200,         // safety limit only, so a mutant cannot cross the world in one step
   speedTau: 0.5,         // tau_s, speed inertia
   initialOmegaMax: 3,    // maximum turning rate, heritable
   repulsion: false,      // push overlapping bodies apart after each move
 
-  // Energy (section "Energy"): dE/dt = -(basalCost[kind] + speedCost*s^2 + turnCost*turnRate^2)
+  // Energy: dE/dt = -(basalCost[kind] + mass * (speedCost*s^2 + turnCost*turnRate^2)), mass = (r/r0)^2
   initialStamina: { 1: 0.5, 2: 1.0 },
   basalCost: { 1: 0.3, 2: 0.3 },   // per kind
   speedCost: 0.0015,     // at cruising speed ~12 this adds ~0.22, so basal + speed ~ the old 0.5

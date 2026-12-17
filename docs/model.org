@@ -30,7 +30,7 @@ Keep this file in step with the code: a change in =sim/= should come with a chan
 | =initialPredators=    |                              | 0                        | World                  |
 | =initialPrey=         |                              | 30                       | World                  |
 | =initialFood=         |                              | 1500                     | World                  |
-| =bodyRadius=          | \(r_0\)                      | 5                        | Random agents, Sensing |
+| =bodyRadius=          | \(r_0\)                      | 5                        | Random agents, Sensing, Energy |
 | =antennaLength=       | \(\ell\)                     | 15                       | Geometry               |
 | =antennaHalfAngle=    | \(\alpha_0\)                 | \(2\pi/13\)              | Random agents          |
 | =foodSignal=          | \(A_F\)                      | 100                      | Sensing (cancels out)  |
@@ -39,7 +39,7 @@ Keep this file in step with the code: a change in =sim/= should come with a chan
 | =senseCutoff=         | \(R_c\)                      | 60                       | Sensing                |
 | =hiddenNodes=         | \(n_h\)                      | 20                       | Brain                  |
 | =initialWeightScale=  | \(\sigma_0\)                 | 0.3                      | Random agents          |
-| =naturalSpeed=        | \(v_0\)                      | 20                       | Random agents          |
+| =naturalSpeed=        | \(v_0\)                      | 12                       | Random agents          |
 | =speedCap=            | \(s_{\max}\)                 | 200                      | Motion                 |
 | =speedTau=            | \(\tau_s\)                   | 0.5                      | Motion                 |
 | =initialOmegaMax=     | \(\omega_0\)                 | 3                        | Random agents          |
@@ -68,8 +68,8 @@ Keep this file in step with the code: a change in =sim/= should come with a chan
 | =maxFood=             | \(M_F\)                      | 3000                     | Food                   |
 | =mutateNewAgents=     |                              | false                    | Random agents          |
 
-Constants written directly in the code (not parameters): the 10 in \(g(E)\) and the 0.1 in
-\(\rho(r)\) (Motion), and the 3 in the birth rate (Birth).
+Constants written directly in the code (not parameters): the 10 in \(g(E)\) (Motion) and
+the 3 in the birth rate (Birth).
 
 * One time step
 
@@ -146,8 +146,8 @@ u = \Big(\Phi_L,\ \Phi_R,\ B^{(1)}_L,\ B^{(2)}_L,\ B^{(1)}_R,\ B^{(2)}_R,\ \frac
 
 The code computes each sum with amplitude \(A_F\) (food) or \(A_B\) (agents) and then divides
 by the same amplitude, so =foodSignal= and =bodySignal= have no effect. Note also that
-=bodyRadius= enters twice: as the radius of random agents and as the scale \(r_0\) of the
-radius input.
+=bodyRadius= enters three times: as the radius of random agents, as the scale \(r_0\) of
+the radius input, and as the reference size of the mass (Energy).
 
 * Brain
 
@@ -168,14 +168,12 @@ f_L = \sigma(z_1), \qquad f_R = \sigma(z_2), \qquad a = z_3, \qquad
 The turning rate and the target speed are
 \begin{equation*}
 \omega = \omega_{\max}\, \frac{f_R - f_L}{f_R + f_L}, \qquad
-s^{*} = \min\big(v\, e^{a},\ s_{\max}\big)\; g(E)\; \rho(r),
-\end{equation*}
-\begin{equation*}
-g(E) = 1 - e^{-10 E}, \qquad \rho(r) = e^{-0.1\, r},
+s^{*} = \min\big(v\, e^{a},\ s_{\max}\big)\; g(E), \qquad g(E) = 1 - e^{-10 E},
 \end{equation*}
 where \(\omega_{\max}\), \(v\) and \(r\) are the agent's genome values. So \(|\omega| < \omega_{\max}\),
 the agent turns toward its stronger antenna, \(a = 0\) means cruising at the natural speed
-\(v\), tired agents (small \(E\)) slow down and big agents are slower. These are the
+\(v\), and tired agents (small \(E\)) slow down. Body size does not limit speed; it enters
+the cost of moving (Energy). These are the
 continuous equations
 \begin{equation*}
 \dot\theta = \omega, \qquad \dot s = \frac{s^{*} - s}{\tau_s}, \qquad \dot x = s\, e(\theta),
@@ -230,11 +228,19 @@ and the droplet is removed. A droplet under two prey goes to the first in the li
 * Energy
 
 After contacts, every agent pays its running costs, using the speed and turning rate of
-this step:
+this step. Moving and turning cost in proportion to the body's mass, taken as its area
+relative to the default body,
 \begin{equation*}
-E \leftarrow \max\Big(0,\ E - \Delta t\,\big(c_0^{(k)} + c_1 s^2 + c_2\, \omega^2\big)\Big),
+m = \Big(\frac{r}{r_0}\Big)^2 ,
 \end{equation*}
-that is, \(\dot E = -\big(c_0^{(k)} + c_1 s^2 + c_2 \omega^2\big)\) between contacts.
+so \(m = 1\) at the default size \(r = r_0\). The update is
+\begin{equation*}
+E \leftarrow \max\Big(0,\ E - \Delta t\,\big(c_0^{(k)} + m\,(c_1 s^2 + c_2\, \omega^2)\big)\Big),
+\end{equation*}
+that is, \(\dot E = -\big(c_0^{(k)} + m\,(c_1 s^2 + c_2 \omega^2)\big)\) between contacts. The
+basal cost does not depend on size. Since a prey eats droplets within distance \(r\), its
+food intake grows roughly like \(r\,s\) while its cost of moving grows like \(r^2 s^2\), so
+there is a best body size for given food and speed.
 
 * Death and birth
 

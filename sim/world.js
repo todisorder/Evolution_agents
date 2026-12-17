@@ -141,10 +141,9 @@ export function step(world) {
   for (const agent of world.agents) {
     agent.turnRate = agent.genome.omegaMax * (agent.fR - agent.fL) / (agent.fR + agent.fL);
     const g = 1 - Math.exp(-10 * agent.stamina);           // tired agents slow down
-    const rho = Math.exp(-0.1 * agent.genome.radius);      // big agents are slower
     // The brain chooses how fast, around the natural speed; energy (speedCost) is the real limit
     const wanted = Math.min(p.speedCap, agent.genome.naturalSpeed * Math.exp(agent.speedDrive));
-    const targetSpeed = wanted * g * rho;
+    const targetSpeed = wanted * g;
 
     agent.theta = agent.theta + dt * agent.turnRate;
     agent.speed = targetSpeed + (agent.speed - targetSpeed) * decay;
@@ -158,7 +157,9 @@ export function step(world) {
 
   // 5. Energy: basal cost plus costs of speed and turning (section "Energy")
   for (const agent of world.agents) {
-    const cost = p.basalCost[agent.kind] + p.speedCost * agent.speed ** 2 + p.turnCost * agent.turnRate ** 2;
+    // Moving and turning cost in proportion to the body's mass m = (r / r0)^2 (area; m = 1 at the default size)
+    const mass = (agent.genome.radius / p.bodyRadius) ** 2;
+    const cost = p.basalCost[agent.kind] + mass * (p.speedCost * agent.speed ** 2 + p.turnCost * agent.turnRate ** 2);
     agent.stamina = Math.max(0, agent.stamina - dt * cost);
   }
 
