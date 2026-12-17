@@ -41,10 +41,10 @@ Keep this file in step with the code: a change in =sim/= should come with a chan
 | =initialWeightScale=  | \(\sigma_0\)                 | 0.3                      | Random agents          |
 | =naturalSpeed=        | \(v_0\)                      | 12                       | Random agents          |
 | =speedCap=            | \(s_{\max}\)                 | 200                      | Motion                 |
-| =speedTau=            | \(\tau_s\)                   | 0.5                      | Motion                 |
+| =speedTau=            | \(\tau_s\)                   | 0.05                     | Motion                 |
 | =initialOmegaMax=     | \(\omega_0\)                 | 3                        | Random agents          |
-| =repulsion=           |                              | false                    | Motion                 |
-| =initialStamina=      | \(E_0^{(k)}\)                | 0.5 (pred.), 1 (prey)    | Random agents, Birth   |
+| =repulsion=           |                              | true                     | Motion                 |
+| =initialStamina=      | \(E_0^{(k)}\)                | 0.5 (pred.), 8 (prey)    | Random agents, Birth   |
 | =basalCost=           | \(c_0^{(k)}\)                | 0.3, 0.3                 | Energy                 |
 | =speedCost=           | \(c_1\)                      | 0.0015                   | Energy                 |
 | =turnCost=            | \(c_2\)                      | 0.002                    | Energy                 |
@@ -52,7 +52,7 @@ Keep this file in step with the code: a change in =sim/= should come with a chan
 | =predationRate=       | \(\beta\)                    | 30                       | Contacts               |
 | =predationEfficiency= | \(\eta\)                     | 0.8                      | Contacts               |
 | =sameKindHarm=        | \(\gamma^{(k)}\)             | 12 (pred.), 2.2 (prey)   | Contacts               |
-| =foodValue=           | \(F\)                        | 2                        | Contacts               |
+| =foodValue=           | \(F\)                        | 2.5                      | Contacts               |
 | =starvationLevel=     | \(E_s\)                      | 0.01                     | Death                  |
 | =starvationDeathRate= | \(\mu\)                      | 2.2                      | Death                  |
 | =birthRate=           | \(b_{\max}\)                 | 0.025                    | Birth                  |
@@ -66,7 +66,7 @@ Keep this file in step with the code: a change in =sim/= should come with a chan
 | =foodRadius=          |                              | 3                        | drawing only           |
 | =foodLifetime=        | \(T_F\)                      | 0 (never expires)        | Food                   |
 | =maxFood=             | \(M_F\)                      | 3000                     | Food                   |
-| =mutateNewAgents=     |                              | false                    | Random agents          |
+| =mutateNewAgents=     |                              | true                     | Random agents          |
 
 Constants written directly in the code (not parameters): the 10 in \(g(E)\) (Motion) and
 the 3 in the birth rate (Birth).

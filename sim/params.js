@@ -31,12 +31,12 @@ export const defaultParams = {
   // Motion (section "Motion", proposed model)
   naturalSpeed: 12,      // natural (cruising) speed of random agents; heritable
   speedCap: 200,         // safety limit only, so a mutant cannot cross the world in one step
-  speedTau: 0.5,         // tau_s, speed inertia
+  speedTau: 0.05,        // tau_s, speed inertia
   initialOmegaMax: 3,    // maximum turning rate, heritable
-  repulsion: false,      // push overlapping bodies apart after each move
+  repulsion: true,       // push overlapping bodies apart after each move
 
   // Energy: dE/dt = -(basalCost[kind] + mass * (speedCost*s^2 + turnCost*turnRate^2)), mass = (r/r0)^2
-  initialStamina: { 1: 0.5, 2: 1.0 },
+  initialStamina: { 1: 0.5, 2: 8 },
   basalCost: { 1: 0.3, 2: 0.3 },   // per kind
   speedCost: 0.0015,     // at cruising speed ~12 this adds ~0.22, so basal + speed ~ the old 0.5
   turnCost: 0.002,       // small: even a full-rate turn costs ~10x less than moving
@@ -46,7 +46,7 @@ export const defaultParams = {
   predationRate: 30,            // beta: stamina drained from prey per unit time of contact
   predationEfficiency: 0.8,     // eta: fraction of it the predator keeps
   sameKindHarm: { 1: 12.0, 2: 2.2 },   // gamma: E -> E * exp(-gamma * dt) while in contact
-  foodValue: 2,                 // stamina gained per droplet
+  foodValue: 2.5,               // stamina gained per droplet
 
   // Death and reproduction (section "Death, reproduction and mutation")
   starvationLevel: 0.01,        // below this stamina an agent may die...
@@ -70,7 +70,7 @@ export const defaultParams = {
   // Starting genomes for agents created from nothing, per kind (null = random).
   // Set from the inspector ("Use as starting genome") or by pasting a saved genome.
   startGenome: { 1: null, 2: null },
-  mutateNewAgents: false,   // agents made from nothing are mutants of that genome (same mutation as at birth)
+  mutateNewAgents: true,    // agents made from nothing are mutants of that genome (same mutation as at birth)
 
   // Population history for the plot
   historyEvery: 10,      // record every this many steps
