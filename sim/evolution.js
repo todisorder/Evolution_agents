@@ -41,7 +41,7 @@ export function applyBirths(world, createAgent) {
 }
 
 // A mutated copy of a genome. Each value changes with probability mutationChance.
-function mutate(genome, world) {
+export function mutate(genome, world) {
   const p = world.params;
   const rng = world.rng;
 

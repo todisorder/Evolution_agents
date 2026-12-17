@@ -66,6 +66,7 @@ Keep this file in step with the code: a change in =sim/= should come with a chan
 | =foodRadius=          |                              | 3                        | drawing only           |
 | =foodLifetime=        | \(T_F\)                      | 0 (never expires)        | Food                   |
 | =maxFood=             | \(M_F\)                      | 3000                     | Food                   |
+| =mutateNewAgents=     |                              | false                    | Random agents          |
 
 Constants written directly in the code (not parameters): the 10 in \(g(E)\) and the 0.1 in
 \(\rho(r)\) (Motion), and the 3 in the birth rate (Birth).
@@ -102,6 +103,9 @@ genome is
 r = r_0, \quad \alpha = \alpha_0, \quad \omega_{\max} = \omega_0, \quad v = v_0, \quad
 \text{every weight and bias} = \sigma_0 N .
 \end{equation*}
+If =mutateNewAgents= is on, this genome (the starting genome or the one above) is then
+mutated exactly as at birth (Mutation), so each agent made from nothing is a mutant of the
+reference genome.
 
 * Geometry
 

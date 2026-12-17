@@ -5,7 +5,7 @@ import { wrap } from './geometry.js';
 import { sense, inputNames } from './sensing.js';
 import { createBrain, think, outputNames } from './brain.js';
 import { applyContacts, separateBodies } from './contacts.js';
-import { applyDeaths, applyBirths } from './evolution.js';
+import { applyDeaths, applyBirths, mutate } from './evolution.js';
 import { genomeFromPlain } from './genome.js';
 
 // ---------------------------------------------------------------
@@ -82,12 +82,14 @@ function newGenome(world, kind) {
   };
 }
 
-// Add a fresh agent (random brain); random position unless x, y are given
+// Add an agent made from nothing (not born from a parent); random position unless x, y are given
 export function addAgent(world, kind, x, y) {
   const p = world.params;
   if (x === undefined) x = world.rng.uniform() * p.width;
   if (y === undefined) y = world.rng.uniform() * p.height;
   const agent = createAgent(world, kind, x, y);
+  // Optionally a mutant of the reference genome (starting genome or random-agent values)
+  if (p.mutateNewAgents) agent.genome = mutate(agent.genome, world);
   world.agents.push(agent);
   return agent;
 }

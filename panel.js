@@ -16,6 +16,7 @@ export const panelLayout = [
     { key: 'height', label: 'world height', step: 50, when: 'reset' },
     { key: 'initialStamina.1', label: 'starting stamina, predator', step: 0.1, when: 'new' },
     { key: 'initialStamina.2', label: 'starting stamina, prey', step: 0.1, when: 'new' },
+    { key: 'mutateNewAgents', label: 'make them mutants of their genome', type: 'checkbox', when: 'new' },
   ]},
   { group: 'Food', items: [
     { key: 'foodRate', label: 'spawn rate', step: 0.5, when: 'live' },

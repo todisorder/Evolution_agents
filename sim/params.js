@@ -70,6 +70,7 @@ export const defaultParams = {
   // Starting genomes for agents created from nothing, per kind (null = random).
   // Set from the inspector ("Use as starting genome") or by pasting a saved genome.
   startGenome: { 1: null, 2: null },
+  mutateNewAgents: false,   // agents made from nothing are mutants of that genome (same mutation as at birth)
 
   // Population history for the plot
   historyEvery: 10,      // record every this many steps
